@@ -11,8 +11,6 @@
   <rect x="28" y="29" width="7" height="24" rx="2" fill="#ffffff" opacity="0.85"/>
   <rect x="40" y="20" width="7" height="33" rx="2" fill="#ffffff" opacity="0.75"/>
   <path d="M15 27 L30 18 L45 27" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="72" y="36" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#1e293b">SMB Back Office</text>
-  <text x="72" y="56" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" letter-spacing="0.6" fill="#64748b">CRM · AGENDA · FACTURES · COMPTABILITÉ · IA</text>
 </svg>
 
 
