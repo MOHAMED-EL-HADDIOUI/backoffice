@@ -290,6 +290,25 @@ export const anomalies = mysqlTable(
   })
 );
 
+// Tombstones for sessions revoked via logout. Persisted (not in-memory) so a
+// logout survives restarts and applies to every instance; rows are pruned
+// once past the JWT expiry they invalidate.
+export const revokedSessions = mysqlTable(
+  "revokedSessions",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    jti: varchar("jti", { length: 128 }).notNull(),
+    expiresAt: timestamp("expiresAt").notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  table => ({
+    jtiUnique: uniqueIndex("revoked_sessions_jti_unique").on(table.jti),
+    expiresAtIdx: index("revoked_sessions_expires_at_idx").on(
+      table.expiresAt
+    ),
+  })
+);
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 export type Client = typeof clients.$inferSelect;
@@ -300,3 +319,4 @@ export type AiNotification = typeof aiNotifications.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;
 export type Anomaly = typeof anomalies.$inferSelect;
 export type AuditLog = typeof auditLogs.$inferSelect;
+export type RevokedSession = typeof revokedSessions.$inferSelect;

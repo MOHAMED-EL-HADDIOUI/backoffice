@@ -98,10 +98,29 @@ function vitePluginManusDebugCollector(): Plugin {
     },
 
     configureServer(server: ViteDevServer) {
-      // POST /__manus__/logs: Browser sends logs (written directly to files)
+      // POST /__manus__/logs: Browser sends logs (written directly to files).
+      // This endpoint writes arbitrary JSON to disk, so accept only requests
+      // from the machine running the dev server — the dev server listens on
+      // all interfaces (host: true), and remote clients must never reach it.
+      const isLoopbackRequest = (
+        req: import("node:http").IncomingMessage
+      ) => {
+        const addr = req.socket.remoteAddress;
+        return (
+          addr === "::1" ||
+          addr === "127.0.0.1" ||
+          addr === "::ffff:127.0.0.1"
+        );
+      };
+
       server.middlewares.use("/__manus__/logs", (req, res, next) => {
         if (req.method !== "POST") {
           return next();
+        }
+        if (process.env.NODE_ENV === "production" || !isLoopbackRequest(req)) {
+          res.writeHead(403, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ success: false, error: "Forbidden" }));
+          return;
         }
 
         const handlePayload = (payload: any) => {

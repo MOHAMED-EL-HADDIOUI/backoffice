@@ -87,9 +87,11 @@ export function registerOAuthRoutes(app: Express) {
       });
 
       const sessionId = randomUUID();
-      rememberSession(sessionId);
+      await rememberSession(sessionId);
+      // Never sign an empty name into the session: verifySession rejects
+      // empty-string claims, so fall back through email to the openId.
       const sessionToken = await sdk.createSessionToken(userInfo.openId, {
-        name: userInfo.name || "",
+        name: userInfo.name || userInfo.email || userInfo.openId,
         expiresInMs: SESSION_MAX_AGE_MS,
         sessionId,
       });

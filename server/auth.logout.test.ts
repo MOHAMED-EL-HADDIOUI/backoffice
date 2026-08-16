@@ -33,7 +33,10 @@ function createAuthContext(): {
   const ctx: TrpcContext = {
     user,
     req: {
+      // Express derives `secure` from `protocol` behind `trust proxy`; the
+      // bare mock sets both the way a real HTTPS request would.
       protocol: "https",
+      secure: true,
       headers: {},
     } as TrpcContext["req"],
     res: {

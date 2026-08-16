@@ -1,44 +1,16 @@
 import type { CookieOptions, Request } from "express";
 
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
-
-function isIpAddress(host: string) {
-  // Basic IPv4 check and IPv6 presence detection.
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return true;
-  return host.includes(":");
-}
-
 function isSecureRequest(req: Request) {
-  if (req.protocol === "https") return true;
-
-  const forwardedProto = req.headers["x-forwarded-proto"];
-  if (!forwardedProto) return false;
-
-  const protoList = Array.isArray(forwardedProto)
-    ? forwardedProto
-    : forwardedProto.split(",");
-
-  return protoList.some(proto => proto.trim().toLowerCase() === "https");
+  // `app.set("trust proxy", 1)` makes Express resolve `req.secure` from the
+  // single trusted platform proxy's X-Forwarded-Proto — parsing the header
+  // here would re-trust a spoofable client-supplied value.
+  return req.secure;
 }
 
 export function getSessionCookieOptions(
   req: Request
 ): Pick<CookieOptions, "domain" | "httpOnly" | "path" | "sameSite" | "secure"> {
-  // const hostname = req.hostname;
-  // const shouldSetDomain =
-  //   hostname &&
-  //   !LOCAL_HOSTS.has(hostname) &&
-  //   !isIpAddress(hostname) &&
-  //   hostname !== "127.0.0.1" &&
-  //   hostname !== "::1";
-
-  // const domain =
-  //   shouldSetDomain && !hostname.startsWith(".")
-  //     ? `.${hostname}`
-  //     : shouldSetDomain
-  //       ? hostname
-  //       : undefined;
-
+  const isProd = process.env.NODE_ENV === "production";
   return {
     httpOnly: true,
     path: "/",
@@ -46,6 +18,9 @@ export function getSessionCookieOptions(
     // top-level navigation back from OAuth) keeps working. "none" would require
     // trusting every cross-origin embedder with the session cookie.
     sameSite: "lax",
-    secure: isSecureRequest(req),
+    // In production the cookie is always Secure: the platform serves over
+    // HTTPS, and this keeps it out of a plain-HTTP response even if the
+    // forwarded proto header is missing.
+    secure: isProd || isSecureRequest(req),
   };
 }

@@ -102,6 +102,11 @@ export async function getUserByOpenId(openId: string) {
   return result[0];
 }
 
+/** Escape LIKE wildcards so a search term is matched literally — `%`/`_` typed
+ * by the user must not turn the pattern into a match-everything scan. */
+const escapeLikePattern = (value: string) =>
+  value.replace(/[\\%_]/g, match => `\\${match}`);
+
 export async function listClients(
   ownerId: number,
   params: {
@@ -127,14 +132,16 @@ export async function listClients(
   } = params;
   const offset = (page - 1) * pageSize;
   const filters = [eq(clients.ownerId, ownerId)];
-  if (query)
+  if (query) {
+    const escapedQuery = escapeLikePattern(query);
     filters.push(
       or(
-        like(clients.name, `%${query}%`),
-        like(clients.company, `%${query}%`),
-        like(clients.email, `%${query}%`)
+        like(clients.name, `%${escapedQuery}%`),
+        like(clients.company, `%${escapedQuery}%`),
+        like(clients.email, `%${escapedQuery}%`)
       )!
     );
+  }
   if (status) filters.push(eq(clients.status, status));
   if (hasEmail === true)
     filters.push(sql`${clients.email} IS NOT NULL AND ${clients.email} <> ''`);
@@ -557,10 +564,11 @@ export async function listDocuments(
   const offset = (page - 1) * pageSize;
   const filters = [eq(documents.ownerId, ownerId)];
   if (query) {
+    const escapedQuery = escapeLikePattern(query);
     filters.push(
       or(
-        like(documents.title, `%${query}%`),
-        like(documents.number, `%${query}%`)
+        like(documents.title, `%${escapedQuery}%`),
+        like(documents.number, `%${escapedQuery}%`)
       )!
     );
   }
@@ -681,12 +689,29 @@ export async function deleteClient(ownerId: number, id: number) {
   return { success: true } as const;
 }
 
+/** A clientId passed to a write must resolve to the caller's own tenant —
+ * otherwise the foreign key would point across the tenant boundary. */
+async function assertOwnedClient(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  ownerId: number,
+  clientId: number | null | undefined
+) {
+  if (clientId == null) return;
+  const [row] = await db
+    .select({ id: clients.id })
+    .from(clients)
+    .where(and(eq(clients.id, clientId), eq(clients.ownerId, ownerId)))
+    .limit(1);
+  if (!row) throw new Error("Client introuvable ou accès interdit.");
+}
+
 export async function createAppointment(
   ownerId: number,
   input: Omit<typeof appointments.$inferInsert, "ownerId">
 ) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
+  await assertOwnedClient(db, ownerId, input.clientId);
   const result = await db.insert(appointments).values({ ...input, ownerId });
   return { id: result[0].insertId, ...input, ownerId };
 }
@@ -704,6 +729,7 @@ export async function updateAppointment(
     .where(and(eq(appointments.id, id), eq(appointments.ownerId, ownerId)))
     .limit(1);
   if (!existing) throw new Error("Rendez-vous introuvable ou accès interdit.");
+  await assertOwnedClient(db, ownerId, input.clientId);
   const result = await db
     .update(appointments)
     .set(input)
@@ -723,6 +749,7 @@ export async function createDocument(
 ) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
+  await assertOwnedClient(db, ownerId, input.clientId);
   const result = await db.insert(documents).values({ ...input, ownerId });
   return { id: result[0].insertId, ...input, ownerId };
 }
@@ -762,6 +789,7 @@ export async function updateDocument(
     .where(and(eq(documents.id, id), eq(documents.ownerId, ownerId)))
     .limit(1);
   if (!existing) throw new Error("Document introuvable ou accès interdit.");
+  await assertOwnedClient(db, ownerId, input.clientId);
   if (
     input.status &&
     !canTransitionDocumentStatus(existing.status, input.status)

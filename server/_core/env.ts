@@ -13,7 +13,9 @@ export const ENV = {
  * Fail fast at startup when a secret the server cannot run without is missing.
  * Without JWT_SECRET every signature/verification attempt throws deep inside
  * jose; without DATABASE_URL every DB helper silently returns empty results.
- * In test environments we only warn so unit tests stay runnable without infra.
+ * This always throws — a test-mode bypass would let a misconfigured process
+ * (e.g. NODE_ENV=test leaking into production) start without its secrets.
+ * Unit tests never boot the server, so they are unaffected.
  */
 export function assertEnvSecrets(): void {
   const missing = [
@@ -23,10 +25,7 @@ export function assertEnvSecrets(): void {
 
   if (missing.length === 0) return;
 
-  const message = `[env] Missing required environment variables: ${missing.join(", ")}`;
-  if (process.env.NODE_ENV === "test" || process.env.VITEST) {
-    console.warn(message);
-    return;
-  }
-  throw new Error(message);
+  throw new Error(
+    `[env] Missing required environment variables: ${missing.join(", ")}`
+  );
 }

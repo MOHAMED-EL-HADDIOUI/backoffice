@@ -226,6 +226,10 @@ class SDKServer {
       const secretKey = this.getSessionSecret();
       const { payload } = await jwtVerify(cookieValue, secretKey, {
         algorithms: ["HS256"],
+        // An open-ended token is not a session: require both the expiry and
+        // the issue time (the 30-day cap check below relies on `iat`). `jti`
+        // is intentionally not required — cron token shape is unverifiable.
+        requiredClaims: ["exp", "iat"],
       });
       const { openId, appId, name, jti, iat } = payload as Record<
         string,
@@ -305,8 +309,9 @@ class SDKServer {
       throw ForbiddenError("Invalid session cookie");
     }
 
-    // Logout revocation: rejected even though the JWT signature is still valid.
-    if (!isSessionLive(session.sessionId)) {
+    // Logout revocation: rejected even though the JWT signature is still
+    // valid. The revocation lookup fails closed when the DB is unreachable.
+    if (!(await isSessionLive(session.sessionId))) {
       throw ForbiddenError(SESSION_TOO_OLD_ERR);
     }
 

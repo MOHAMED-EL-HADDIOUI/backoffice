@@ -45,7 +45,9 @@ function ChartContainer({
   >["children"];
 }) {
   const uniqueId = React.useId();
-  const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`;
+  // `chartId` is interpolated into an unquoted CSS attribute selector, so
+  // only identifier-safe characters are allowed.
+  const chartId = `chart-${(id || uniqueId.replace(/:/g, "")).replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   return (
     <ChartContext.Provider value={{ config }}>
@@ -67,6 +69,16 @@ function ChartContainer({
   );
 }
 
+// The generated CSS is injected raw — HTML entities are not decoded inside a
+// <style> element, so escaping can't help. Instead: neutralize any closing
+// `</style>` sequence in interpolated values, and restrict those values to a
+// conservative color allowlist so nothing else reaches the stylesheet.
+const escapeStyleContent = (value: string) =>
+  value.replace(/<\s*\/\s*style/gi, "<\\/style");
+
+const SAFE_CSS_COLOR =
+  /^(?:#[0-9a-fA-F]{3,8}|hsla?\([^)]{0,40}\)|rgba?\([^)]{0,40}\)|oklcha?\([^)]{0,40}\)|lab\([^)]{0,40}\)|lch\([^)]{0,40}\)|var\(--[a-zA-Z0-9-]{1,50}\)|[a-zA-Z]{1,30})$/;
+
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(
     ([, config]) => config.theme || config.color
@@ -79,22 +91,28 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   return (
     <style
       dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
-          .map(
-            ([theme, prefix]) => `
+        __html: escapeStyleContent(
+          Object.entries(THEMES)
+            .map(
+              ([theme, prefix]) => `
 ${prefix} [data-chart=${id}] {
 ${colorConfig
   .map(([key, itemConfig]) => {
     const color =
       itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ||
       itemConfig.color;
-    return color ? `  --color-${key}: ${color};` : null;
+    if (!color || !SAFE_CSS_COLOR.test(color)) {
+      // Drop anything that does not look like a plain color value.
+      return null;
+    }
+    return `  --color-${key}: ${color};`;
   })
   .join("\n")}
 }
 `
-          )
-          .join("\n"),
+            )
+            .join("\n")
+        ),
       }}
     />
   );

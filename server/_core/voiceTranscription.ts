@@ -25,6 +25,7 @@
  * });
  * ```
  */
+import { isIPv4, isIPv6 } from "node:net";
 import { ENV } from "./env";
 
 export type TranscribeOptions = {
@@ -69,6 +70,60 @@ export type TranscriptionError = {
   details?: string;
 };
 
+// SSRF guard: this server fetches `audioUrl` on the caller's behalf, so the
+// URL must never resolve into private, loopback, or link-local address space
+// (the cloud metadata endpoint 169.254.169.254 is the canonical prize).
+// WHATWG URL normalizes obfuscated IPv4 literals (hex/octal) to dotted
+// decimal, so the literal checks below catch those forms too.
+function isPrivateIPv4(ip: string): boolean {
+  const parts = ip.split(".").map(Number);
+  if (
+    parts.length !== 4 ||
+    parts.some(n => !Number.isInteger(n) || n < 0 || n > 255)
+  )
+    return true; // malformed literal — block rather than reason about it
+  const [a, b] = parts;
+  if (a === 0) return true; // 0.0.0.0/8
+  if (a === 10) return true; // 10/8 private
+  if (a === 127) return true; // loopback
+  if (a === 169 && b === 254) return true; // link-local + cloud metadata
+  if (a === 172 && b >= 16 && b <= 31) return true; // 172.16/12 private
+  if (a === 192 && b === 168) return true; // 192.168/16 private
+  return false;
+}
+
+function isPrivateIPv6(ip: string): boolean {
+  const addr = ip.toLowerCase().split("%")[0]; // drop the zone id
+  if (addr === "::" || addr === "::1") return true;
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(addr);
+  if (mapped) return isPrivateIPv4(mapped[1]); // v4-mapped bypass
+  const first = Number.parseInt(addr.split(":")[0] || "0", 16);
+  if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7 unique-local
+  if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+  return false;
+}
+
+/** Returns a human-readable rejection reason, or null when the URL is safe. */
+function validateAudioUrl(raw: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return "Malformed URL";
+  }
+  if (url.protocol !== "https:") return "Only https:// URLs are allowed";
+  const host = url.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".localhost"))
+    return "Loopback hosts are not allowed";
+  if (host.endsWith(".local") || host.endsWith(".internal"))
+    return "Internal hosts are not allowed";
+  if (isIPv4(host))
+    return isPrivateIPv4(host) ? "Private IP ranges are not allowed" : null;
+  if (isIPv6(host))
+    return isPrivateIPv6(host) ? "Private IP ranges are not allowed" : null;
+  return null;
+}
+
 /**
  * Transcribe audio to text using the internal Speech-to-Text service
  *
@@ -95,7 +150,17 @@ export async function transcribeAudio(
       };
     }
 
-    // Step 2: Download audio from URL
+    // Step 2: Validate the audio URL before fetching it (SSRF guard)
+    const urlProblem = validateAudioUrl(options.audioUrl);
+    if (urlProblem) {
+      return {
+        error: "Audio URL is not allowed",
+        code: "INVALID_FORMAT",
+        details: urlProblem,
+      };
+    }
+
+    // Step 3: Download audio from URL
     let audioBuffer: Buffer;
     let mimeType: string;
     try {
@@ -128,7 +193,7 @@ export async function transcribeAudio(
       };
     }
 
-    // Step 3: Create FormData for multipart upload to Whisper API
+    // Step 4: Create FormData for multipart upload to Whisper API
     const formData = new FormData();
 
     // Create a Blob from the buffer and append to form
@@ -149,7 +214,7 @@ export async function transcribeAudio(
         : "Transcribe the user's voice to text");
     formData.append("prompt", prompt);
 
-    // Step 4: Call the transcription service
+    // Step 5: Call the transcription service
     const baseUrl = ENV.forgeApiUrl.endsWith("/")
       ? ENV.forgeApiUrl
       : `${ENV.forgeApiUrl}/`;
@@ -174,7 +239,7 @@ export async function transcribeAudio(
       };
     }
 
-    // Step 5: Parse and return the transcription result
+    // Step 6: Parse and return the transcription result
     const whisperResponse = (await response.json()) as WhisperResponse;
 
     // Validate response structure
