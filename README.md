@@ -14,9 +14,9 @@
 <path d="M15 27 L30 18 L45 27" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 
-### Le back-office tout-en-un des freelances & petites entreprises
+### The all-in-one back office for freelancers & small businesses
 
-**CRM** · **Agenda** · **Devis & Factures** · **Comptabilité** · **Assistant IA**
+**CRM** · **Appointments** · **Quotes & Invoices** · **Accounting** · **AI Assistant**
 
 [![Portfolio](https://img.shields.io/badge/Portfolio-mohamedelhaddioui.netlify.app-4f46e5?logo=googlechrome&logoColor=white)](https://mohamedelhaddioui.netlify.app/)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Mohamed%20El%20Haddioui-0A66C2?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/mohamed-el-haddioui-ba8ba8170/)
@@ -37,143 +37,143 @@
 
 ---
 
-> 💬 *« Gérer une petite entreprise ne devrait pas ressembler à un deuxième métier. »*
+> 💬 *“Running a small business shouldn't feel like a second job.”*
 >
-> **SMB Back Office** réunit dans une seule interface, rapide et moderne, tout ce dont un indépendant a besoin au quotidien — et un assistant IA qui répond à vos questions avec **vos vrais chiffres**, pas des hallucinations.
+> **SMB Back Office** brings everything a freelancer needs day to day into a single, fast, modern interface — plus an AI assistant that answers your questions with **your real numbers**, not hallucinations.
 
 <div align="center">
 
 | 🧩 | ✅ | 🌍 | 🤖 |
 |:---:|:---:|:---:|:---:|
-| **8 modules** | **23 tests Vitest** | **3 langues** | **1 assistant IA** |
-| intégrés dans un seul shell | au vert, du contrat au parseur | fr · en · ar, avec RTL | ancré sur vos KPI & P&L réels |
+| **8 modules** | **23 Vitest tests** | **3 languages** | **1 AI assistant** |
+| integrated in one shell | all green, from contracts to parsers | fr · en · ar, with RTL | grounded in your real KPIs & P&L |
 
 </div>
 
 <p align="center">
-  <a href="#pourquoi-smb-back-office">Pourquoi</a> ·
-  <a href="#fonctionnalités">Fonctionnalités</a> ·
-  <a href="#démarrage-rapide">Démarrage</a> ·
+  <a href="#why-smb-back-office">Why</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#quick-start">Quick start</a> ·
   <a href="#architecture">Architecture</a> ·
-  <a href="#sécurité-et-isolation">Sécurité</a> ·
-  <a href="#tests-et-qualité">Tests</a> ·
-  <a href="#sous-le-capot">Sous le capot</a> ·
-  <a href="#limites-connues">Limites</a> ·
+  <a href="#security--isolation">Security</a> ·
+  <a href="#testing--quality">Testing</a> ·
+  <a href="#under-the-hood">Under the hood</a> ·
+  <a href="#known-limitations">Limitations</a> ·
   <a href="#contact">Contact</a>
 </p>
 
 ---
 
-## 💡 Pourquoi SMB Back Office
+## 💡 Why SMB Back Office
 
-Parce qu'un indépendant passe trop de temps à jongler entre un tableur pour la compta, un agenda pour les rendez-vous, un mail pour les devis… et sa mémoire pour le reste. Cette plateforme remplace le jonglage par **un seul écran** : vos clients, vos rendez-vous, vos documents, vos transactions bancaires et vos chiffres — avec une IA qui connaît vos données par cœur.
+Because freelancers spend too much time juggling a spreadsheet for accounting, a calendar for appointments, emails for quotes… and their memory for everything else. This platform replaces the juggling with **a single screen**: your clients, your appointments, your documents, your bank transactions and your numbers — with an AI that knows your data by heart.
 
-## ✨ Fonctionnalités
+## ✨ Features
 
 | | |
 |---|---|
-| 📈 **Dashboard** | KPI et résumé P&L sur période, prêts à être interrogés par l'assistant |
-| 🗂️ **CRM** | Clients, interactions et suivi commercial, avec recherche et pagination serveur |
-| 📅 **Agenda** | Prise de rendez-vous et vue planning intégrée |
-| 🧾 **Devis & Factures** | Génération de documents avec analyse IA (schéma JSON strict) |
-| 📊 **Comptabilité** | Import CSV bancaire multi-encodages, catégorisation automatique, détection d'anomalies |
-| 🤖 **Assistant IA** | Interrogez vos KPI et votre P&L en langage naturel, ancré sur les données réelles |
-| 🌍 **Multilingue & RTL** | Interface français-first, avec support fr / en / ar |
-| 🔔 **Notifications** | Alertes anomalies, résultats d'analyse et digests hebdomadaires |
+| 📈 **Dashboard** | KPIs and a period P&L summary, ready to be queried by the assistant |
+| 🗂️ **CRM** | Clients, interactions and sales tracking, with search and server-side pagination |
+| 📅 **Appointments** | Booking and an integrated planning view |
+| 🧾 **Quotes & Invoices** | Document generation with AI analysis (strict JSON schema) |
+| 📊 **Accounting** | Multi-encoding bank CSV import, automatic categorization, anomaly detection |
+| 🤖 **AI Assistant** | Ask about your KPIs and P&L in plain language, grounded in real data |
+| 🌍 **Multilingual & RTL** | French-first interface, with fr / en / ar support |
+| 🔔 **Notifications** | Anomaly alerts, analysis results and weekly digests |
 
-## 🚀 Démarrage rapide
+## 🚀 Quick start
 
-**Stack** : Node.js · pnpm · React 19 · Express · tRPC · Drizzle ORM · MySQL/TiDB
+**Stack**: Node.js · pnpm · React 19 · Express · tRPC · Drizzle ORM · MySQL/TiDB
 
 ```bash
-pnpm install        # installer les dépendances
-pnpm db:push        # générer et exécuter les migrations (DATABASE_URL requis)
-pnpm dev            # lancer le serveur de développement (Express + Vite)
+pnpm install        # install dependencies
+pnpm db:push        # generate and run migrations (requires DATABASE_URL)
+pnpm dev            # start the dev server (Express + Vite)
 ```
 
-Les variables d'environnement (`DATABASE_URL`, `JWT_SECRET`, OAuth, etc.) sont injectées par la plateforme Manus — voir `server/_core/env.ts`.
+Environment variables (`DATABASE_URL`, `JWT_SECRET`, OAuth, etc.) are injected by the Manus platform — see `server/_core/env.ts`.
 
-### Boîte à outils
+### Toolbox
 
-| Commande | Usage |
+| Command | Purpose |
 |---|---|
-| `pnpm dev` | Serveur de développement avec Vite |
-| `pnpm test` | Suite de tests Vitest |
-| `pnpm exec vitest run <fichier>` | Exécuter un seul fichier de tests |
-| `pnpm exec vitest run -t "<nom>"` | Tests dont le nom correspond |
-| `pnpm check` | Vérification des types TypeScript (`tsc --noEmit`) |
-| `pnpm format` | Formatage du code avec Prettier |
-| `pnpm build` | Build de production : `vite build` + bundle serveur esbuild |
-| `pnpm start` | Lancer le build de production (`node dist/index.js`) |
+| `pnpm dev` | Dev server with Vite |
+| `pnpm test` | Full Vitest test suite |
+| `pnpm exec vitest run <file>` | Run a single test file |
+| `pnpm exec vitest run -t "<name>"` | Run tests matching a name |
+| `pnpm check` | TypeScript type check (`tsc --noEmit`) |
+| `pnpm format` | Format code with Prettier |
+| `pnpm build` | Production build: `vite build` + esbuild server bundle |
+| `pnpm start` | Run the production build (`node dist/index.js`) |
 | `pnpm db:push` | `drizzle-kit generate && drizzle-kit migrate` |
 
 <details>
-<summary>💡 <strong>Notes pratiques</strong> (Windows, lint, drizzle-kit)</summary>
+<summary>💡 <strong>Practical notes</strong> (Windows, lint, drizzle-kit)</summary>
 
-- Il n'y a pas de script lint : le style est assuré uniquement par `pnpm check` (TypeScript) et `pnpm format` (Prettier).
-- Les scripts dev/build utilisent la syntaxe d'environnement inline POSIX (`NODE_ENV=development tsx …`). Sous Windows PowerShell, exécutez-les via Git Bash.
-- Toute commande drizzle-kit exige `DATABASE_URL` (la config `drizzle.config.ts` lève une erreur sans cette variable). Après modification de `drizzle/schema.ts`, relancer `pnpm drizzle-kit generate`.
+- There is no lint script: code style is enforced only by `pnpm check` (TypeScript) and `pnpm format` (Prettier).
+- The dev/build scripts use POSIX inline env syntax (`NODE_ENV=development tsx …`). On Windows PowerShell, run them through Git Bash.
+- Every drizzle-kit command requires `DATABASE_URL` (`drizzle.config.ts` throws without it). After editing `drizzle/schema.ts`, re-run `pnpm drizzle-kit generate`.
 
 </details>
 
-> ⚠️ **Note build** : le build de production a été tenté en sandbox. Il est limité par la mémoire disponible lors de l'optimisation Vite (OOM, exit 143), pas par une erreur TypeScript ou applicative. À rejouer dans un environnement CI disposant d'une heap Node supérieure.
+> ⚠️ **Build note**: the production build was attempted in a sandbox. It is limited by available memory during Vite optimization (OOM, exit 143), not by a TypeScript or application error. Re-run it in a CI environment with a larger Node heap.
 
 ## 🏗️ Architecture
 
 ### Frontend — `client/src`
-`DashboardLayout` fournit le shell et la navigation persistante ; les routes (`/`, `/settings`, 404) sont définies dans `App.tsx`. `Home.tsx` compose toutes les vues — Dashboard, CRM, Agenda, Documents, Comptabilité et Assistant IA — en composants au sein d'un seul fichier. `LanguageContext` et `ThemeContext` englobent l'application ; les primitives shadcn/ui existantes (`components/ui/`) sont réutilisées pour les contrôles, les états et l'accessibilité.
+`DashboardLayout` provides the shell and persistent navigation; routes (`/`, `/settings`, 404) are defined in `App.tsx`. `Home.tsx` composes all the views — Dashboard, CRM, Appointments, Documents, Accounting and AI Assistant — as components within a single file. `LanguageContext` and `ThemeContext` wrap the application; the existing shadcn/ui primitives (`components/ui/`) are reused for controls, states and accessibility.
 
 ### Backend — `server`
-App Express démarrée depuis `server/_core/index.ts` : tRPC monté sur `/api/trpc`, routes OAuth, proxy de stockage et l'endpoint cron `POST /api/scheduled/weekly-owner-digest`. `routers.ts` est l'unique `appRouter` — namespaces `system`, `auth`, `notifications`, `dashboard`, `clients`, `appointments`, `documents`, `accounting`, `assistant` — avec des procédures protégées par Manus OAuth. `db.ts` centralise tous les helpers Drizzle avec **isolation systématique par `ownerId`** — la frontière de tenant. Les listes clients et documents acceptent une recherche bornée et une pagination serveur. Les imports comptables sont validés, décodés selon l'encodage sélectionné, catégorisés et contrôlés pour détecter les anomalies.
+Express app started from `server/_core/index.ts`: tRPC mounted at `/api/trpc`, OAuth routes, a storage proxy and the cron endpoint `POST /api/scheduled/weekly-owner-digest`. `routers.ts` is the single `appRouter` — namespaces `system`, `auth`, `notifications`, `dashboard`, `clients`, `appointments`, `documents`, `accounting`, `assistant` — with procedures protected by Manus OAuth. `db.ts` centralizes all Drizzle helpers with **systematic isolation by `ownerId`** — the tenant boundary. Client and document lists accept bounded search and server-side pagination. Accounting imports are validated, decoded with the selected encoding, categorized and checked for anomalies.
 
-### Données — `drizzle/schema.ts`
-Schéma relationnel MySQL/TiDB, migrations dans `drizzle/00NN_*.sql`. Les dates métier sont persistées en **UTC** et converties dans le fuseau local uniquement à l'affichage. Les fichiers importés ne sont jamais stockés en base.
+### Data — `drizzle/schema.ts`
+MySQL/TiDB relational schema, migrations in `drizzle/00NN_*.sql`. Business dates are persisted in **UTC** and converted to the local timezone only at display time. Imported files are never stored in the database.
 
-**Le parcours d'un import bancaire, de bout en bout :**
+**The journey of a bank import, end to end:**
 
 ```
-📄 CSV bancaire
-   ↓  🖥️ parsé côté client (taille limitée, encodage choisi)
-📦 Lignes structurées (max 5000)
-   ↓  🔐 validées par Zod (accounting.importCsv)
-🧮 Catégorisation + détection d'anomalies (batch d'inserts)
-   ↓  🔔 propriétaire notifié
-📊 Transactions prêtes pour le P&L… et pour l'assistant IA
+📄 Bank CSV
+   ↓  🖥️ parsed client-side (size-limited, encoding chosen)
+📦 Structured rows (max 5000)
+   ↓  🔐 validated with Zod (accounting.importCsv)
+🧮 Categorization + anomaly detection (batched inserts)
+   ↓  🔔 owner notified
+📊 Transactions ready for the P&L… and for the AI assistant
 ```
 
-## 🔐 Sécurité et isolation
+## 🔐 Security & isolation
 
-- ✅ Toutes les procédures métier passent par `protectedProcedure`
-- ✅ Chaque requête SQL porte le prédicat `ownerId` (clients, interactions, documents, rendez-vous, transactions, anomalies, audit)
-- ✅ Validation Zod systématique : montants, statuts, dates, tailles d'import, périodes IA
-- ✅ Rendu React en texte pur — pas d'injection HTML
-- ✅ Import CSV borné en taille, formats incomplets rejetés
+- ✅ All business procedures go through `protectedProcedure`
+- ✅ Every SQL query carries the `ownerId` predicate (clients, interactions, documents, appointments, transactions, anomalies, audit)
+- ✅ Systematic Zod validation: amounts, statuses, dates, import sizes, AI periods
+- ✅ Plain-text React rendering — no HTML injection
+- ✅ Size-bounded CSV import, incomplete formats rejected
 
-> 📌 Avant une mise en production à grande échelle : ajouter un traitement transactionnel/idempotent par lot d'import et une revue dédiée de la neutralisation des formules CSV à l'export.
+> 📌 Before large-scale production rollout: add transactional/idempotent processing per import batch and a dedicated review of CSV formula neutralization on export.
 
-## 🧪 Tests et qualité
+## 🧪 Testing & quality
 
-La suite compte **23 tests Vitest** couvrant l'authentification, les règles métier, les contrats de route, le parseur bancaire et l'audit CRM. Validations TypeScript et Vitest au vert ; parcours responsive vérifiés en desktop et mobile.
+The suite includes **23 Vitest tests** covering authentication, business rules, route contracts, the bank parser and CRM audit. TypeScript and Vitest validations are green; responsive flows verified on desktop and mobile.
 
-📄 Rapport détaillé : [`docs/production-readiness.md`](docs/production-readiness.md)
+📄 Detailed report: [`docs/production-readiness.md`](docs/production-readiness.md)
 
-**Convention** : Vitest tourne en environnement node sur `server/**/*.test.ts` et `shared/**/*.test.ts` (pas de tests côté client). Les tests de contrat de routeurs invoquent `appRouter.createCaller(fakeContext)` avec un `TrpcContext` construit à la main — sans serveur HTTP ni framework de mocking. À chaque nouvelle procédure, ajouter un test de contrat couvrant sa validation d'entrée.
+**Convention**: Vitest runs in a node environment over `server/**/*.test.ts` and `shared/**/*.test.ts` (no client-side tests). Router contract tests invoke `appRouter.createCaller(fakeContext)` with a hand-built `TrpcContext` — no HTTP server, no mocking framework. When adding a procedure, add a contract test covering its input validation.
 
-## 🔍 Sous le capot
+## 🔍 Under the hood
 
-- 📦 `pnpm-workspace.yaml` verrouille des overrides de sécurité (`qs`, `path-to-regexp`, `body-parser`, `lodash`…) et des `patchedDependencies` (`exceljs@4.4.0`, `wouter@3.7.1` dans `patches/`) — à ne pas supprimer lors des mises à jour de dépendances
-- 📄 `docs/` regroupe les preuves de livraison : `production-readiness.md`, `release-spec-matrix.md`, artefacts d'accessibilité et d'audit ; `scripts/` contient l'outillage CDP qui les a générés ; `todo.md` est la checklist de livraison en français
-- 📝 `smb-backoffice-agent-prompt.md` est le brief produit d'origine (agent « Frontdesk » Twilio/Stripe/Plaid) ; l'implémentation s'en écarte volontairement (stack template Manus : Express + tRPC + Drizzle/MySQL + Forge OAuth) — à lire comme l'intention produit, pas comme un guide d'implémentation
-- 🔒 `.gitignore` exclut délibérément les fichiers d'agent (`.claude/`, `claude.md`, `agent.md`) et les artefacts de la plateforme Manus — à ne pas forcer dans Git
-- 📍 Aliases de chemins : `@` → `client/src`, `@shared` → `shared`, `@assets` → `attached_assets`
+- 📦 `pnpm-workspace.yaml` pins security overrides (`qs`, `path-to-regexp`, `body-parser`, `lodash`…) and `patchedDependencies` (`exceljs@4.4.0`, `wouter@3.7.1` in `patches/`) — do not remove them when bumping dependencies
+- 📄 `docs/` holds the delivery evidence: `production-readiness.md`, `release-spec-matrix.md`, accessibility and audit artifacts; `scripts/` contains the CDP tooling that generated them; `todo.md` is the delivery checklist (in French)
+- 📝 `smb-backoffice-agent-prompt.md` is the original product brief (the Twilio/Stripe/Plaid “Frontdesk” agent); the implementation intentionally diverges from it (Manus template stack: Express + tRPC + Drizzle/MySQL + Forge OAuth) — read it as product intent, not as implementation guidance
+- 🔒 `.gitignore` deliberately excludes agent files (`.claude/`, `claude.md`, `agent.md`) and Manus platform artifacts — do not force-add them to Git
+- 📍 Path aliases: `@` → `client/src`, `@shared` → `shared`, `@assets` → `attached_assets`
 
-## 🚧 Limites connues
+## 🚧 Known limitations
 
-En toute transparence :
+In full transparency:
 
-- Les mutations CRUD clients/documents sont disponibles côté serveur et testées au niveau contractuel, mais les formulaires UI complets (création, modification, suppression) restent à finaliser
-- Certains contrôles d'agenda et actions d'export sont **explicitement désactivés** plutôt que simulés
-- Index SQL supplémentaires et stratégie transactionnelle d'import : travaux recommandés avant montée en charge
+- Client/document CRUD mutations are available server-side and contract-tested, but the complete UI forms (create, edit, delete) remain to be finalized
+- Some agenda controls and export actions are **explicitly disabled** rather than simulated
+- Additional SQL indexes and a transactional import strategy: recommended work before scaling up
 
 ---
 
@@ -188,6 +188,6 @@ En toute transparence :
 | 🐙 **GitHub** | [MOHAMED-EL-HADDIOUI/backoffice](https://github.com/MOHAMED-EL-HADDIOUI/backoffice.git) |
 | ✉️ **Email** | [mohamedelhaddiouioffcile@gmail.com](mailto:mohamedelhaddiouioffcile@gmail.com) |
 
-Conçu avec ❤️ par **Mohamed El Haddioui** — [⬆️ retour en haut](#readme)
+Crafted with ❤️ by **Mohamed El Haddioui** — [⬆️ back to top](#readme)
 
 </div>
