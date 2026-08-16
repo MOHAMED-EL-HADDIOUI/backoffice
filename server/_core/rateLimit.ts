@@ -29,7 +29,7 @@ export function rateLimit({ name, windowMs, limit }: RateLimitOptions) {
         bucket.count += 1;
         if (bucket.count > limit) {
           const retryAfterSeconds = Math.ceil(
-            (bucket.windowStart + windowMs - now) / 1000,
+            (bucket.windowStart + windowMs - now) / 1000
           );
           throw new TRPCError({
             code: "TOO_MANY_REQUESTS",

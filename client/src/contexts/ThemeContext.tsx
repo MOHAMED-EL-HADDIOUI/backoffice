@@ -13,13 +13,15 @@ export type ResolvedTheme = "light" | "dark";
 
 export function resolveTheme(
   preference: ThemePreference,
-  prefersDark: boolean,
+  prefersDark: boolean
 ): ResolvedTheme {
   if (preference === "system") return prefersDark ? "dark" : "light";
   return preference;
 }
 
-export function nextTheme(resolvedTheme: ResolvedTheme): Exclude<ThemePreference, "system"> {
+export function nextTheme(
+  resolvedTheme: ResolvedTheme
+): Exclude<ThemePreference, "system"> {
   return resolvedTheme === "dark" ? "light" : "dark";
 }
 
@@ -29,9 +31,10 @@ function getStoredPreference(defaultTheme: ThemePreference): ThemePreference {
 }
 
 function getPrefersDark(): boolean {
-  return typeof window !== "undefined" && window.matchMedia?.(
-    "(prefers-color-scheme: dark)",
-  ).matches === true;
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-color-scheme: dark)").matches === true
+  );
 }
 
 interface ThemeContextType {
@@ -56,14 +59,15 @@ export function ThemeProvider({
   switchable = true,
 }: ThemeProviderProps) {
   const [theme, setThemeState] = useState<ThemePreference>(() =>
-    switchable ? getStoredPreference(defaultTheme) : defaultTheme,
+    switchable ? getStoredPreference(defaultTheme) : defaultTheme
   );
   const [prefersDark, setPrefersDark] = useState(getPrefersDark);
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = (event: MediaQueryListEvent) => setPrefersDark(event.matches);
+    const onChange = (event: MediaQueryListEvent) =>
+      setPrefersDark(event.matches);
     setPrefersDark(media.matches);
     media.addEventListener?.("change", onChange);
     return () => media.removeEventListener?.("change", onChange);
@@ -82,7 +86,7 @@ export function ThemeProvider({
     (nextTheme: ThemePreference) => {
       if (switchable) setThemeState(nextTheme);
     },
-    [switchable],
+    [switchable]
   );
 
   const toggleTheme = useCallback(() => {
@@ -91,10 +95,12 @@ export function ThemeProvider({
 
   const value = useMemo(
     () => ({ theme, resolvedTheme, setTheme, toggleTheme, switchable }),
-    [resolvedTheme, setTheme, switchable, theme, toggleTheme],
+    [resolvedTheme, setTheme, switchable, theme, toggleTheme]
   );
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+  );
 }
 
 export function useTheme() {

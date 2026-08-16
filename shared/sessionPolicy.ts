@@ -17,7 +17,7 @@ export const SESSION_TOO_OLD_ERR = "Session expired (10003)";
  */
 export function isSessionWithinMaxAge(
   iatSeconds: unknown,
-  nowMs: number = Date.now(),
+  nowMs: number = Date.now()
 ): boolean {
   if (typeof iatSeconds !== "number" || !Number.isFinite(iatSeconds)) {
     return true;

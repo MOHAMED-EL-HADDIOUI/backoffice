@@ -69,10 +69,7 @@
       "indexes": {
         "anomalies_owner_resolved_idx": {
           "name": "anomalies_owner_resolved_idx",
-          "columns": [
-            "ownerId",
-            "resolvedAt"
-          ],
+          "columns": ["ownerId", "resolvedAt"],
           "isUnique": false
         }
       },
@@ -80,9 +77,7 @@
       "compositePrimaryKeys": {
         "anomalies_id": {
           "name": "anomalies_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -160,10 +155,7 @@
       "indexes": {
         "appointments_owner_starts_idx": {
           "name": "appointments_owner_starts_idx",
-          "columns": [
-            "ownerId",
-            "startsAt"
-          ],
+          "columns": ["ownerId", "startsAt"],
           "isUnique": false
         }
       },
@@ -171,9 +163,7 @@
       "compositePrimaryKeys": {
         "appointments_id": {
           "name": "appointments_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -229,10 +219,7 @@
       "indexes": {
         "audit_owner_client_idx": {
           "name": "audit_owner_client_idx",
-          "columns": [
-            "ownerId",
-            "clientId"
-          ],
+          "columns": ["ownerId", "clientId"],
           "isUnique": false
         }
       },
@@ -240,9 +227,7 @@
       "compositePrimaryKeys": {
         "auditLogs_id": {
           "name": "auditLogs_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -329,10 +314,7 @@
       "indexes": {
         "clients_owner_updated_idx": {
           "name": "clients_owner_updated_idx",
-          "columns": [
-            "ownerId",
-            "updatedAt"
-          ],
+          "columns": ["ownerId", "updatedAt"],
           "isUnique": false
         }
       },
@@ -340,9 +322,7 @@
       "compositePrimaryKeys": {
         "clients_id": {
           "name": "clients_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -457,18 +437,12 @@
       "indexes": {
         "documents_owner_created_idx": {
           "name": "documents_owner_created_idx",
-          "columns": [
-            "ownerId",
-            "createdAt"
-          ],
+          "columns": ["ownerId", "createdAt"],
           "isUnique": false
         },
         "documents_owner_number_idx": {
           "name": "documents_owner_number_idx",
-          "columns": [
-            "ownerId",
-            "number"
-          ],
+          "columns": ["ownerId", "number"],
           "isUnique": false
         }
       },
@@ -476,9 +450,7 @@
       "compositePrimaryKeys": {
         "documents_id": {
           "name": "documents_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -534,10 +506,7 @@
       "indexes": {
         "interactions_owner_client_idx": {
           "name": "interactions_owner_client_idx",
-          "columns": [
-            "ownerId",
-            "clientId"
-          ],
+          "columns": ["ownerId", "clientId"],
           "isUnique": false
         }
       },
@@ -545,9 +514,7 @@
       "compositePrimaryKeys": {
         "interactions_id": {
           "name": "interactions_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -632,26 +599,17 @@
       "indexes": {
         "transactions_owner_date_idx": {
           "name": "transactions_owner_date_idx",
-          "columns": [
-            "ownerId",
-            "transactionDate"
-          ],
+          "columns": ["ownerId", "transactionDate"],
           "isUnique": false
         },
         "transactions_owner_external_idx": {
           "name": "transactions_owner_external_idx",
-          "columns": [
-            "ownerId",
-            "externalId"
-          ],
+          "columns": ["ownerId", "externalId"],
           "isUnique": false
         },
         "transactions_owner_fingerprint_unique": {
           "name": "transactions_owner_fingerprint_unique",
-          "columns": [
-            "ownerId",
-            "importFingerprint"
-          ],
+          "columns": ["ownerId", "importFingerprint"],
           "isUnique": true
         }
       },
@@ -659,9 +617,7 @@
       "compositePrimaryKeys": {
         "transactions_id": {
           "name": "transactions_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {},
@@ -751,17 +707,13 @@
       "compositePrimaryKeys": {
         "users_id": {
           "name": "users_id",
-          "columns": [
-            "id"
-          ]
+          "columns": ["id"]
         }
       },
       "uniqueConstraints": {
         "users_openId_unique": {
           "name": "users_openId_unique",
-          "columns": [
-            "openId"
-          ]
+          "columns": ["openId"]
         }
       },
       "checkConstraint": {}

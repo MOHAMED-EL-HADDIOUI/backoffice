@@ -12,14 +12,14 @@ Le principe de composition est une navigation latérale compacte, un en-tête co
 
 ## Palette
 
-| Token | Clair | Sombre | Usage |
-|---|---|---|---|
-| Ink | #102A43 | #E6F1F5 | Titres et texte principal |
-| Canvas | #F4F7F6 | #0B1720 | Fond global |
-| Surface | #FFFFFF | #12232D | Cartes et panneaux |
-| Jade | #0E9F8E | #58D6C5 | Action, focus, navigation active |
-| Signal | #F59E0B | #FBBF4A | Attention et échéances |
-| Coral | #E35D6A | #FF8B96 | Erreurs et alertes |
+| Token   | Clair   | Sombre  | Usage                            |
+| ------- | ------- | ------- | -------------------------------- |
+| Ink     | #102A43 | #E6F1F5 | Titres et texte principal        |
+| Canvas  | #F4F7F6 | #0B1720 | Fond global                      |
+| Surface | #FFFFFF | #12232D | Cartes et panneaux               |
+| Jade    | #0E9F8E | #58D6C5 | Action, focus, navigation active |
+| Signal  | #F59E0B | #FBBF4A | Attention et échéances           |
+| Coral   | #E35D6A | #FF8B96 | Erreurs et alertes               |
 
 Les gradients décoratifs sont évités. Les accents sont utilisés comme repères fonctionnels et non comme remplissage omniprésent.
 

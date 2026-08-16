@@ -14,7 +14,6 @@
 - [x] Ajouter des tests ciblés de persistance des préférences de Paramètres et conserver les tests export/i18n passants; preuve relancée, 44 tests au total
 - [x] Rejouer TypeScript, Vitest, build, audit dépendances et captures responsive ciblées des nouvelles vues desktop/mobile/RTL; audit pnpm production relancé à 0 vulnérabilité
 
-
 - [x] Définir les modèles de données CRM, rendez-vous, documents commerciaux, transactions et alertes
 - [x] Ajouter les tables Drizzle et appliquer les migrations SQL via le flux prévu
 - [x] Ajouter les helpers de base de données isolés par domaine
@@ -161,6 +160,7 @@
 - [x] Ajouter l’édition minimale des documents dans l’interface; créations, suppressions et transitions de statut sont branchées
 
 ## Revue finale héritée — travaux à terminer
+
 - [x] Compléter les libellés visibles de Paramètres, CRM et Documents pour FR/EN/AR; dialogues et états principaux branchés, les chaînes assistant/agenda restent documentées hors item
 - [x] Enrichir l’édition des documents avec description, échéance et statut dans un dialogue accessible
 - [x] Ajouter une clé d’idempotence persistée pour ignorer les transactions déjà importées lors d’un nouvel import CSV
@@ -169,6 +169,7 @@
 - [x] Mettre à jour la documentation de production avec les résultats finaux; changelog dédié non présent
 
 ## Écarts ajoutés après vérification
+
 - [x] Traduire les titres, CTA, KPI et états principaux du dashboard dans Home.tsx pour EN/AR
 - [x] Renforcer l’unicité DB sur (ownerId, importFingerprint) sans perte de données
 - [x] Ajouter un test de politique serveur de second import prouvant le skip des empreintes persistées
@@ -190,11 +191,13 @@
 - [x] Ajouter un test statique d’accessibilité vérifiant focus-visible global, focus des contrôles Sidebar/Select et landmarks skip-link/main; 47 tests PASS
 
 ## Gaps de preuve accessibilité à résoudre
+
 - [x] Scinder la validation RTL visuelle (déjà capturée) de la validation clavier/focus runtime exhaustive; résultats séparés dans audit-evidence.md
 - [x] Réexécuter un parcours clavier complet sur Dashboard, CRM, Documents et Paramètres avec Tab et Shift+Tab sur chaque surface; preuve CDP dans a11y-cdp-results.json
 - [x] Capturer une preuve fiable du focus visible sidebar/menu et des combobox Paramètres, ou documenter clairement le blocage sandbox sans déclarer la vérification complète; focus runtime et contrat statique validés
 
 ## Nouvelles évolutions — import, analyse IA et CRM
+
 - [x] Ajouter des animations de chargement et des messages de confirmation visuels et accessibles lors de l’import CSV
 - [x] Ajouter une analyse IA serveur des documents importés pour extraire des informations clés structurées, isolées par propriétaire
 - [x] Afficher les résultats d’analyse IA dans la vue Documents avec états loading/error/empty et possibilité de relancer
@@ -205,6 +208,7 @@
 - [x] Mettre à jour la documentation de production et sauvegarder un checkpoint restaurable
 
 ## Nouvelles évolutions — exports, prévisualisation et analytics
+
 - [x] Ajouter l’export des données CRM filtrées au format Excel avec colonnes explicites et encodage sûr
 - [x] Ajouter l’export PDF des données CRM filtrées avec titre, filtres actifs et pagination maîtrisée
 - [x] Ajouter les états de chargement, succès et erreur pour les exports CRM, avec feedback accessible
@@ -219,6 +223,7 @@
 - [x] Mettre à jour la documentation de production et sauvegarder un checkpoint restaurable
 
 ## Nouvelles évolutions — périodes dashboard, catégories IA et édition assistée
+
 - [x] Ajouter des filtres temporels prédéfinis et personnalisés au dashboard avec période transmise au serveur
 - [x] Calculer les agrégats clients/documents/analyses IA sur la période sélectionnée, avec isolation propriétaire
 - [x] Ajouter des tags de catégories IA colorés et filtrables dans la vue CRM
@@ -231,6 +236,7 @@
 - [x] Mettre à jour la documentation de production et sauvegarder un checkpoint restaurable
 
 ## Optimisation production — découpage du bundle
+
 - [x] Découper dynamiquement les bibliothèques d’export PDF/Excel afin de réduire le chunk initial
 - [x] Découper dynamiquement les graphiques ou surfaces analytiques non nécessaires au premier affichage
 - [x] Préserver les états de chargement et d’erreur pendant le chargement des modules différés
@@ -239,6 +245,7 @@
 - [x] Documenter la mesure finale et sauvegarder un checkpoint restaurable
 
 ## Nouvelles évolutions — filtres CRM, thème et notifications IA
+
 - [x] Créer une compétence réutilisable décrivant le workflow SMB Back Office, ses garde-fous, tests et critères de livraison; quick_validate PASS
 - [x] Ajouter la persistance propriétaire de combinaisons de filtres CRM nommées
 - [x] Ajouter les actions enregistrer, appliquer, renommer et supprimer une combinaison de filtres CRM
@@ -252,6 +259,7 @@
 - [x] Sauvegarder un checkpoint restaurable et livrer les fichiers de la compétence
 
 ## Nouvelles évolutions — renommage, notifications persistantes et progression IA
+
 - [x] Ajouter une boîte de dialogue accessible pour renommer un filtre CRM sauvegardé
 - [x] Ajouter une confirmation visuelle et une validation serveur du nouveau nom
 - [x] Créer une table persistante de notifications IA isolées par propriétaire
@@ -264,6 +272,7 @@
 - [x] Mettre à jour la documentation et sauvegarder un checkpoint restaurable
 
 ## Spécification release finale importée
+
 - [x] Ajouter des mutations persistantes pour marquer une notification lue/non lue et tout marquer comme lu
 - [x] Ajouter les filtres Toutes/Lues/Non lues au centre de notifications
 - [x] Ajouter un polling contrôlé et borné pour les notifications d’analyses longues, avec arrêt automatique et cleanup; 12 cycles maximum
@@ -276,10 +285,12 @@
 - [x] Produire le rapport final de release avec verdict conditionnel fondé uniquement sur les preuves; rapport synchronisé avec les résultats ExcelJS, sécurité, build, tests et limites axe/screen-reader
 
 ## Correctif sécurité release
+
 - [x] Remplacer la dépendance xlsx vulnérable par ExcelJS avec génération navigateur sûre et neutralisation des formules
 - [x] Revalider l’export Excel, les tests, l’audit production et le build après remplacement; 64 tests PASS, audit production 0 vulnérabilité, TypeScript et build PASS
 
 ## Correctif sécurité release — suivi final
+
 - [x] Remplacer la dépendance xlsx vulnérable par ExcelJS avec neutralisation des formules et téléchargement navigateur sûr
 - [x] Corriger la dépendance uuid transitive d’ExcelJS via patch local vers uuid 11.1.1
 - [x] Revalider l’export Excel, TypeScript, Vitest, l’audit production et le build après remplacement
@@ -288,12 +299,14 @@
 - [x] Produire le rapport final de release avec verdict fondé sur les preuves mises à jour; rapport production-readiness.md synchronisé le 15 août 2026
 
 ## Nouvelle demande — bascule de thème directe
+
 - [x] Ajouter une action utilisateur globale pour basculer directement entre les thèmes Clair et Sombre
 - [x] Conserver la persistance du choix et synchroniser l’attribut de thème du document
 - [x] Vérifier l’accessibilité clavier, les libellés multilingues et le rendu desktop/mobile
 - [x] Ajouter ou mettre à jour les tests Vitest du comportement de bascule
 
 ## Redesign global UI/UX — direction moderne et créative
+
 - [x] Analyser la skill UI/UX fournie et formaliser une direction visuelle propre à SMB Back Office; direction documentée dans ideas.md
 
 - [x] Repenser le système de design global : typographie, couleurs, surfaces, rayons, ombres et états
@@ -305,4 +318,3 @@
 - [x] Préserver et vérifier l’accessibilité, l’i18n FR/EN/AR, le RTL et le thème Clair/Sombre; tests de contrats et captures mobile validés
 
 - [x] Vérifier le redesign par tests TypeScript/Vitest, build et captures desktop/mobile; 65 tests PASS, TypeScript PASS et build PASS avec warning ExcelJS historique
-

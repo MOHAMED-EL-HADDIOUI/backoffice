@@ -2,7 +2,15 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { Loader2, Send, User, Sparkles, FileText, FileDown } from "lucide-react";
+import { useLanguage } from "@/contexts/LanguageContext";
+import {
+  Loader2,
+  Send,
+  User,
+  Sparkles,
+  FileText,
+  FileDown,
+} from "lucide-react";
 import { buildPdfExport, buildTextExport } from "@shared/aiExport";
 import { useState, useEffect, useRef } from "react";
 
@@ -114,12 +122,13 @@ export function AIChatBox({
   messages,
   onSendMessage,
   isLoading = false,
-  placeholder = "Type your message...",
+  placeholder,
   className,
   height = "600px",
-  emptyStateMessage = "Start a conversation with AI",
+  emptyStateMessage,
   suggestedPrompts,
 }: AIChatBoxProps) {
+  const { t } = useLanguage();
   const [input, setInput] = useState("");
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -127,7 +136,7 @@ export function AIChatBox({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Filter out system messages
-  const displayMessages = messages.filter((msg) => msg.role !== "system");
+  const displayMessages = messages.filter(msg => msg.role !== "system");
 
   // Calculate min-height for last assistant message to push user message to top
   const [minHeightForLastMessage, setMinHeightForLastMessage] = useState(0);
@@ -143,7 +152,8 @@ export function AIChatBox({
       // - user message: 40px (item height) + 16px (margin-top from space-y-4) = 56px
       // Note: margin-bottom is not counted because it naturally pushes the assistant message down
       const userMessageReservedHeight = 56;
-      const calculatedHeight = scrollAreaHeight - 32 - userMessageReservedHeight;
+      const calculatedHeight =
+        scrollAreaHeight - 32 - userMessageReservedHeight;
 
       setMinHeightForLastMessage(Math.max(0, calculatedHeight));
     }
@@ -152,14 +162,14 @@ export function AIChatBox({
   // Scroll to bottom helper function with smooth animation
   const scrollToBottom = () => {
     const viewport = scrollAreaRef.current?.querySelector(
-      '[data-radix-scroll-area-viewport]'
+      "[data-radix-scroll-area-viewport]"
     ) as HTMLDivElement;
 
     if (viewport) {
       requestAnimationFrame(() => {
         viewport.scrollTo({
           top: viewport.scrollHeight,
-          behavior: 'smooth'
+          behavior: "smooth",
         });
       });
     }
@@ -181,11 +191,17 @@ export function AIChatBox({
   };
 
   const downloadExport = (format: "txt" | "pdf") => {
-    const exportMessages = displayMessages.filter((message) => message.content.trim());
+    const exportMessages = displayMessages.filter(message =>
+      message.content.trim()
+    );
     if (!exportMessages.length) return;
     const isPdf = format === "pdf";
-    const data = isPdf ? buildPdfExport(exportMessages) : new TextEncoder().encode(buildTextExport(exportMessages));
-    const blob = new Blob([data as unknown as BlobPart], { type: isPdf ? "application/pdf" : "text/plain;charset=utf-8" });
+    const data = isPdf
+      ? buildPdfExport(exportMessages)
+      : new TextEncoder().encode(buildTextExport(exportMessages));
+    const blob = new Blob([data as unknown as BlobPart], {
+      type: isPdf ? "application/pdf" : "text/plain;charset=utf-8",
+    });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -213,13 +229,25 @@ export function AIChatBox({
       {/* Messages Area */}
       {displayMessages.length > 0 && (
         <div className="flex flex-wrap items-center justify-end gap-2 border-b bg-background/40 px-4 py-2">
-          <span className="mr-auto text-xs text-muted-foreground">Exporter la conversation</span>
-          <Button type="button" variant="outline" size="sm" onClick={() => downloadExport("txt")}>
-            <FileText className="mr-2 size-4" aria-hidden="true" />
-            Texte
+          <span className="me-auto text-xs text-muted-foreground">
+            {t("exportConversation")}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => downloadExport("txt")}
+          >
+            <FileText className="me-2 size-4" aria-hidden="true" />
+            {t("exportTextFormat")}
           </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => downloadExport("pdf")}>
-            <FileDown className="mr-2 size-4" aria-hidden="true" />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => downloadExport("pdf")}
+          >
+            <FileDown className="me-2 size-4" aria-hidden="true" />
             PDF
           </Button>
         </div>
@@ -230,7 +258,9 @@ export function AIChatBox({
             <div className="flex flex-1 flex-col items-center justify-center gap-6 text-muted-foreground">
               <div className="flex flex-col items-center gap-3">
                 <Sparkles className="size-12 opacity-20" />
-                <p className="text-sm">{emptyStateMessage}</p>
+                <p className="text-sm">
+                  {emptyStateMessage ?? t("chatEmptyState")}
+                </p>
               </div>
 
               {suggestedPrompts && suggestedPrompts.length > 0 && (
@@ -338,9 +368,9 @@ export function AIChatBox({
         <Textarea
           ref={textareaRef}
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={e => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t("chatPlaceholder")}
           className="flex-1 max-h-32 resize-none min-h-9"
           rows={1}
         />

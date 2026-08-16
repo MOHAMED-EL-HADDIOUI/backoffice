@@ -1,6 +1,6 @@
 # Prompt for Claude Code / OpenCode — "SMB Back Office" AI Agent
 
-Copy everything below the line into your coding agent  as the initial project prompt. Adjust the business name and integrations before running.
+Copy everything below the line into your coding agent as the initial project prompt. Adjust the business name and integrations before running.
 
 ---
 
@@ -43,6 +43,7 @@ The end customer is a non-technical small business owner. The product must feel 
 ## AGENT ARCHITECTURE
 
 Design the agent as a set of **tools** the LLM can call, not a monolithic prompt:
+
 - `check_calendar_availability`, `book_appointment`, `reschedule_appointment`, `cancel_appointment`
 - `send_reminder`, `send_invoice_reminder`, `create_payment_link`
 - `categorize_transaction`, `flag_anomaly`
@@ -55,25 +56,18 @@ Maintain conversation context per customer per channel so a customer can text, t
 ## MVP SCOPE (build in this order — do not try to do everything in phase 1)
 
 **Phase 1 — Core booking + reminders (single business, single calendar)**
+
 1. Twilio number provisioning + inbound SMS webhook → Claude agent → reply.
 2. Google Calendar read/write integration.
 3. Book/reschedule/cancel appointment via conversation.
 4. Automated reminder job (24h and 2h before appointment).
 5. Minimal owner dashboard: conversations list, appointments calendar view, manual override/takeover button.
 
-**Phase 2 — Invoicing**
-6. Stripe invoice creation (manual or triggered post-appointment).
-7. Reminder sequence engine (day 0/3/7/14, escalating tone) with payment link.
-8. Owner approval flow for anything beyond the standard sequence.
+**Phase 2 — Invoicing** 6. Stripe invoice creation (manual or triggered post-appointment). 7. Reminder sequence engine (day 0/3/7/14, escalating tone) with payment link. 8. Owner approval flow for anything beyond the standard sequence.
 
-**Phase 3 — Voice**
-9. Inbound call handling via Twilio Voice + speech-to-text, same agent core.
-10. Voicemail-to-text summary + callback task if agent can't resolve.
+**Phase 3 — Voice** 9. Inbound call handling via Twilio Voice + speech-to-text, same agent core. 10. Voicemail-to-text summary + callback task if agent can't resolve.
 
-**Phase 4 — Bookkeeping**
-11. CSV import, then Plaid bank feed.
-12. Auto-categorization + weekly P&L summary emailed to owner.
-13. Anomaly flagging (duplicate charges, unusual amounts).
+**Phase 4 — Bookkeeping** 11. CSV import, then Plaid bank feed. 12. Auto-categorization + weekly P&L summary emailed to owner. 13. Anomaly flagging (duplicate charges, unusual amounts).
 
 ## WHAT I WANT FROM YOU (the coding agent), STEP BY STEP
 

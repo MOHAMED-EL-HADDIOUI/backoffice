@@ -56,7 +56,7 @@ function writeToLogFile(source: LogSource, entries: unknown[]) {
   const logPath = path.join(LOG_DIR, `${source}.log`);
 
   // Format entries with timestamps
-  const lines = entries.map((entry) => {
+  const lines = entries.map(entry => {
     const ts = new Date().toISOString();
     return `[${ts}] ${JSON.stringify(entry)}`;
   });
@@ -132,7 +132,7 @@ function vitePluginManusDebugCollector(): Plugin {
         }
 
         let body = "";
-        req.on("data", (chunk) => {
+        req.on("data", chunk => {
           body += chunk.toString();
         });
 
@@ -176,6 +176,37 @@ export default defineConfig({
     emptyOutDir: true,
     reportCompressedSize: false,
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        // Extract stable vendor modules from the entry chunk so no chunk
+        // exceeds the 500 kB warning threshold and framework/data-layer code
+        // caches independently of application releases.
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          if (
+            /[\\/]node_modules[\\/](react|react-dom|scheduler|use-sync-external-store|wouter|next-themes)[\\/]/.test(
+              id
+            )
+          ) {
+            return "vendor-react";
+          }
+          if (
+            /[\\/]node_modules[\\/](@tanstack|@trpc|superjson|zod|nanoid|date-fns)[\\/]/.test(
+              id
+            )
+          ) {
+            return "vendor-data";
+          }
+          if (
+            /[\\/]node_modules[\\/](@radix-ui|@floating-ui|@hookform|cmdk|vaul|embla-carousel|embla-carousel-react|react-day-picker|react-hook-form|input-otp|react-resizable-panels|framer-motion|motion|motion-dom|motion-utils|sonner|lucide-react|class-variance-authority|clsx|tailwind-merge|aria-hidden|react-remove-scroll|react-remove-scroll-bar|react-style-singleton|use-callback-ref|use-sidecar)[\\/]/.test(
+              id
+            )
+          ) {
+            return "vendor-ui";
+          }
+        },
+      },
+    },
   },
   server: {
     host: true,

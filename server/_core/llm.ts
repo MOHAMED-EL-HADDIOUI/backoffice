@@ -19,7 +19,12 @@ export type FileContent = {
   type: "file_url";
   file_url: {
     url: string;
-    mime_type?: "audio/mpeg" | "audio/wav" | "application/pdf" | "audio/mp4" | "video/mp4" ;
+    mime_type?:
+      | "audio/mpeg"
+      | "audio/wav"
+      | "application/pdf"
+      | "audio/mp4"
+      | "video/mp4";
   };
 };
 
@@ -312,9 +317,7 @@ const fetchWithBackoff = async (
         return response;
       }
 
-      const retryAfterMs = parseRetryAfter(
-        response.headers.get("retry-after")
-      );
+      const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
       try {
         await response.body?.cancel();
       } catch {
@@ -344,7 +347,11 @@ const fetchWithBackoff = async (
  * plain string or an array of typed parts; non-text parts are ignored.
  */
 export function extractText(
-  content: string | Array<TextContent | ImageContent | FileContent> | null | undefined,
+  content:
+    | string
+    | Array<TextContent | ImageContent | FileContent>
+    | null
+    | undefined
 ): string {
   if (content == null) return "";
   if (typeof content === "string") return content;
@@ -428,7 +435,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   if (!response.ok) {
     const errorText = await response.text();
     console.warn(
-      `[LLM] Invoke failed after ${Date.now() - startedAt} ms: ${response.status} ${response.statusText}`,
+      `[LLM] Invoke failed after ${Date.now() - startedAt} ms: ${response.status} ${response.statusText}`
     );
     throw new Error(
       `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText}`
@@ -441,7 +448,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     `[LLM] Invoke ok in ${Date.now() - startedAt} ms` +
       (usage
         ? ` (${usage.prompt_tokens} prompt / ${usage.completion_tokens} completion / ${usage.total_tokens} total tokens)`
-        : ""),
+        : "")
   );
   return result;
 }
@@ -461,9 +468,10 @@ export type ModelsResponse = {
 export async function listLLMModels(): Promise<ModelsResponse> {
   assertApiKey();
 
-  const url = ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-    ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/models`
-    : "https://forge.manus.im/v1/models";
+  const url =
+    ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
+      ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/models`
+      : "https://forge.manus.im/v1/models";
 
   const response = await fetchWithBackoff(url, {
     headers: { authorization: `Bearer ${ENV.forgeApiKey}` },

@@ -2,7 +2,24 @@ import { AIChatBox, type Message } from "@/components/AIChatBox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
@@ -11,7 +28,12 @@ import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useLocation } from "wouter";
-import { buildClientExportRows, buildClientPdfLines, toSafeSpreadsheetCell, type ClientExportColumn } from "../../../shared/clientExport";
+import {
+  buildClientExportRows,
+  buildClientPdfLines,
+  toSafeSpreadsheetCell,
+  type ClientExportColumn,
+} from "../../../shared/clientExport";
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -20,12 +42,10 @@ import {
   CheckCircle2,
   ChevronRight,
   CircleDollarSign,
-  Clock3,
   Download,
   FileText,
   Save,
   Mail,
-  MoreHorizontal,
   Pencil,
   Plus,
   Trash2,
@@ -49,133 +69,947 @@ import {
   YAxis,
 } from "recharts";
 
-const emptyRevenueData: Array<{ month: string; revenue: number; expenses: number }> = [];
+const emptyRevenueData: Array<{
+  month: string;
+  revenue: number;
+  expenses: number;
+}> = [];
 const revenueData = emptyRevenueData;
-const appointments: Array<{ time: string; title: string; meta: string; color: string }> = [];
-const documents: Array<{ id: number; number: string; title: string; client: string; amount: string; status: string; tone: string }> = [];
+const MAX_CSV_BYTES = 10 * 1024 * 1024;
 
-const pageMeta: Record<string, { eyebrow: string; title: string; description: string }> = {
-  "/": { eyebrow: "Mercredi 24 juin 2026", title: "Bonjour, bienvenue dans votre espace.", description: "Voici ce qui se passe dans votre activité aujourd’hui." },
-  "/clients": { eyebrow: "CRM léger", title: "Vos clients", description: "Gardez une vue claire sur vos relations et les prochaines actions." },
-  "/appointments": { eyebrow: "Agenda", title: "Vos rendez-vous", description: "Organisez votre journée sans perdre le fil des échanges." },
-  "/documents": { eyebrow: "Documents commerciaux", title: "Devis & factures", description: "Créez, envoyez et suivez vos documents en quelques clics." },
-  "/accounting": { eyebrow: "Pilotage financier", title: "Comptabilité intelligente", description: "Importez vos transactions et laissez l’assistant structurer vos données." },
-  "/assistant": { eyebrow: "Copilote métier", title: "Assistant IA", description: "Un espace de travail pour rédiger, analyser et décider plus vite." },
-};
+type Locale = "fr" | "en" | "ar";
+const toBcp47 = (locale: Locale) =>
+  locale === "fr" ? "fr-FR" : locale === "en" ? "en-US" : "ar";
 
-function StatusBadge({ children, tone = "neutral" }: { children: React.ReactNode; tone?: string }) {
-  const styles: Record<string, string> = {
-    success: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    danger: "bg-red-50 text-red-700 border-red-200",
-    info: "bg-blue-50 text-blue-700 border-blue-200",
-    neutral: "bg-secondary text-muted-foreground border-border",
-  };
-  return <Badge variant="outline" className={styles[tone] ?? styles.neutral}>{children}</Badge>;
+const clientStatusKey = {
+  active: "activeStatus",
+  lead: "leadStatus",
+  inactive: "inactiveStatus",
+} as const;
+const clientStatusTone = {
+  active: "success",
+  lead: "info",
+  inactive: "neutral",
+} as const;
+const documentStatusKey = {
+  draft: "draftStatus",
+  sent: "sentStatus",
+  paid: "paidStatus",
+  overdue: "overdueStatus",
+} as const;
+const documentStatusTone = {
+  paid: "success",
+  overdue: "danger",
+  sent: "info",
+  draft: "neutral",
+} as const;
+
+type ConfirmState =
+  | { kind: "client"; id: number }
+  | { kind: "interaction"; id: number }
+  | { kind: "document"; id: number; number: string }
+  | { kind: "appointment"; id: number; title: string }
+  | null;
+
+function useClientExportColumns(): ClientExportColumn[] {
+  const { t } = useLanguage();
+  return [
+    { key: "name", label: t("columnName") },
+    { key: "company", label: t("columnCompany") },
+    { key: "email", label: t("columnEmail") },
+    { key: "phone", label: t("columnPhone") },
+    { key: "status", label: t("columnStatus") },
+  ];
 }
 
-function SectionHeading({ title, action, href }: { title: string; action?: string; href?: string }) {
+const statusStyles = {
+  success: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  danger: "border-red-200 bg-red-50 text-red-700",
+  info: "border-blue-200 bg-blue-50 text-blue-700",
+  neutral: "border-border bg-secondary text-muted-foreground",
+};
+
+function StatusBadge({
+  tone,
+  children,
+}: {
+  tone: keyof typeof statusStyles;
+  children: React.ReactNode;
+}) {
+  return (
+    <Badge variant="outline" className={`font-medium ${statusStyles[tone]}`}>
+      {children}
+    </Badge>
+  );
+}
+
+function SectionHeading({
+  title,
+  href,
+  action,
+}: {
+  title: string;
+  href?: string;
+  action: string;
+}) {
+  const { t } = useLanguage();
   const [, navigate] = useLocation();
-  return <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-extrabold tracking-[-0.03em] text-foreground">{title}</h2>{action && <Button variant="ghost" className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground" onClick={() => href && navigate(href)} disabled={!href} aria-label={href ? action : `${action} indisponible`}>{action}<ChevronRight className="ml-1 size-3.5" /></Button>}</div>;
+  return (
+    <div className="mb-4 flex items-center justify-between">
+      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      <button
+        type="button"
+        onClick={href ? () => navigate(href) : undefined}
+        aria-label={href ? action : `${action} ${t("actionComingSoon")}`}
+        className={`inline-flex items-center text-xs font-medium transition ${
+          href
+            ? "text-teal-700 hover:text-teal-600"
+            : "cursor-default text-muted-foreground/70"
+        }`}
+      >
+        {action}
+        <ChevronRight className="ms-1 size-3.5" />
+      </button>
+    </div>
+  );
 }
 
 function Dashboard() {
-  const { t } = useLanguage();
-  const [dashboardPeriod, setDashboardPeriod] = useState<"7d" | "30d" | "90d" | "12m" | "all" | "custom">("30d");
+  const { t, locale } = useLanguage();
+  const [dashboardPeriod, setDashboardPeriod] = useState<
+    "7d" | "30d" | "90d" | "12m" | "all" | "custom"
+  >("30d");
   const [dashboardFrom, setDashboardFrom] = useState("");
   const [dashboardTo, setDashboardTo] = useState("");
   const dashboardInput = useMemo(() => {
     if (dashboardPeriod === "all") return {};
-    if (dashboardPeriod === "custom") return dashboardFrom && dashboardTo ? { from: new Date(`${dashboardFrom}T00:00:00.000Z`).toISOString(), to: new Date(`${dashboardTo}T23:59:59.999Z`).toISOString() } : undefined;
-    const days = dashboardPeriod === "7d" ? 7 : dashboardPeriod === "90d" ? 90 : dashboardPeriod === "12m" ? 365 : 30;
+    if (dashboardPeriod === "custom") {
+      if (!dashboardFrom || !dashboardTo || dashboardTo < dashboardFrom)
+        return undefined;
+      return {
+        from: new Date(`${dashboardFrom}T00:00:00`),
+        to: new Date(`${dashboardTo}T23:59:59`),
+      };
+    }
+    const days =
+      dashboardPeriod === "7d"
+        ? 7
+        : dashboardPeriod === "30d"
+          ? 30
+          : dashboardPeriod === "90d"
+            ? 90
+            : 365;
     const to = new Date();
     const from = new Date(to);
-    from.setUTCDate(from.getUTCDate() - days);
-    return { from: from.toISOString(), to: to.toISOString() };
+    from.setDate(from.getDate() - days);
+    return { from, to };
   }, [dashboardPeriod, dashboardFrom, dashboardTo]);
   const metricsQuery = trpc.dashboard.metrics.useQuery();
-  const insightsQuery = trpc.dashboard.insights.useQuery(dashboardInput ?? {}, { enabled: dashboardInput !== undefined });
+  const insightsQuery = trpc.dashboard.insights.useQuery(dashboardInput ?? {}, {
+    enabled: dashboardInput !== undefined,
+  });
   const anomaliesQuery = trpc.accounting.anomalies.useQuery();
+  const upcomingQuery = trpc.appointments.list.useQuery();
+  const recentDocumentsQuery = trpc.documents.list.useQuery({
+    page: 1,
+    pageSize: 5,
+  });
   const metrics = metricsQuery.data;
-  const anomalies = anomaliesQuery.data ?? [];
-  return <>
-    <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end"><div><p className="section-kicker mb-2">{pageMeta["/"].eyebrow}</p><h1 className="max-w-3xl text-4xl font-extrabold tracking-[-0.045em] text-foreground md:text-5xl">{t("welcome")}.</h1><p className="mt-2 text-sm text-muted-foreground">{t("welcomeDescription")}</p></div><Button className="w-fit bg-secondary text-muted-foreground/75" disabled title="La création d’action sera disponible dans une prochaine version"><Plus className="mr-2 size-4" />{t("newAction")}</Button></div>
-    <div className="mb-7 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/80 p-3 surface-lift"><label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground" htmlFor="dashboard-period">{t("dashboardPeriod")}</label><div className="flex flex-wrap items-center gap-2"><select id="dashboard-period" value={dashboardPeriod} onChange={(event) => setDashboardPeriod(event.target.value as typeof dashboardPeriod)} className="h-9 rounded-md border border-border bg-card px-3 text-sm"><option value="7d">{t("last7Days")}</option><option value="30d">{t("last30Days")}</option><option value="90d">{t("last90Days")}</option><option value="12m">{t("last12Months")}</option><option value="all">{t("allTime")}</option><option value="custom">{t("customPeriod")}</option></select>{dashboardPeriod === "custom" && <><label className="text-xs text-muted-foreground" htmlFor="dashboard-from">{t("fromDate")}</label><input id="dashboard-from" type="date" value={dashboardFrom} onChange={(event) => setDashboardFrom(event.target.value)} className="h-9 rounded-md border border-border px-2 text-sm" /><label className="text-xs text-muted-foreground" htmlFor="dashboard-to">{t("toDate")}</label><input id="dashboard-to" type="date" value={dashboardTo} onChange={(event) => setDashboardTo(event.target.value)} className="h-9 rounded-md border border-border px-2 text-sm" /></>}</div></div>
-    <div className="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {[{ label: t("revenue"), value: metrics ? `${metrics.revenue.toLocaleString("fr-FR")} €` : "—", delta: "+12,8 %", icon: CircleDollarSign, tone: "text-emerald-600", note: "vs. mois dernier" }, { label: t("todayAppointments"), value: metrics ? String(metrics.todayAppointments) : "—", delta: "2 à venir", icon: CalendarDays, tone: "text-blue-600", note: "prochain à 09:30" }, { label: t("pendingInvoices"), value: metrics ? `${metrics.pendingInvoices.toLocaleString("fr-FR")} €` : "—", delta: "2 documents", icon: FileText, tone: "text-amber-600", note: "dont 1 en retard" }, { label: t("accountingAlerts"), value: metrics ? String(metrics.alerts) : "—", delta: t("check"), icon: AlertTriangle, tone: "text-red-600", note: "dernière analyse il y a 2h" }].map((item) => <Card key={item.label} className="border-border/70 bg-card surface-lift"><CardContent className="p-5"><div className="mb-5 flex items-center justify-between"><p className="text-xs font-medium text-muted-foreground">{item.label}</p><item.icon className={`size-4 ${item.tone}`} /></div><div className="flex items-end justify-between"><p className="text-3xl font-extrabold tracking-[-0.04em] text-foreground">{item.value}</p><span className="flex items-center gap-1 text-xs font-medium text-muted-foreground"><ArrowUpRight className="size-3.5 text-emerald-600" />{item.delta}</span></div><p className="mt-2 text-xs text-muted-foreground/75">{item.note}</p></CardContent></Card>)}</div>
-    <div className="mb-7 grid gap-6 xl:grid-cols-2"><Card className="border-border/70 surface-lift"><CardHeader><CardTitle className="text-base">{t("clientStatistics")}</CardTitle><p className="mt-1 text-xs text-muted-foreground">{t("documentStatuses")}</p></CardHeader><CardContent><div className="h-52">{insightsQuery.isLoading ? <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Chargement…</div> : insightsQuery.isError || !insightsQuery.data ? <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{t("noAnalytics")}</div> : <ResponsiveContainer width="100%" height="100%"><BarChart data={[{ label: "Actifs", value: insightsQuery.data.clients.active }, { label: "Prospects", value: insightsQuery.data.clients.lead }, { label: "Inactifs", value: insightsQuery.data.clients.inactive }]}><CartesianGrid stroke="#e2e8f0" strokeDasharray="4 4" vertical={false} /><XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 11 }} /><YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#94a3b8", fontSize: 11 }} /><Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} /><Bar dataKey="value" name={t("clientsCount")} fill="#0f766e" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer>}</div></CardContent></Card><Card className="border-border/70 surface-lift"><CardHeader><CardTitle className="text-base">{t("aiResults")}</CardTitle><p className="mt-1 text-xs text-muted-foreground">{t("analyzedDocuments")} / {t("totalDocuments")}</p></CardHeader><CardContent><div className="h-52">{insightsQuery.isLoading ? <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Chargement…</div> : insightsQuery.isError || !insightsQuery.data ? <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{t("noAnalytics")}</div> : <ResponsiveContainer width="100%" height="100%"><BarChart data={[{ label: t("analyzedDocuments"), value: insightsQuery.data.documents.analyzed }, { label: t("totalDocuments"), value: insightsQuery.data.documents.total }]}><CartesianGrid stroke="#e2e8f0" strokeDasharray="4 4" vertical={false} /><XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "#64748b", fontSize: 11 }} /><YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#94a3b8", fontSize: 11 }} /><Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} /><Bar dataKey="value" fill="#2563eb" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer>}</div></CardContent></Card></div>
-    <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-      <Card className="border-border/70 surface-lift"><CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2"><div><CardTitle className="text-base">{t("financialPerformance")}</CardTitle><p className="mt-1 text-xs text-muted-foreground">{t("revenuePeriod")}</p></div><Button variant="outline" className="h-8 text-xs" disabled aria-label={t("lastSixMonths")}>{t("lastSixMonths")}</Button></CardHeader><CardContent className="pt-4"><div className="h-64">{emptyRevenueData.length === 0 ? <div className="flex h-full items-center justify-center rounded-xl border border-dashed border-border text-sm text-muted-foreground">{t("importTransactions")}</div> : <ResponsiveContainer width="100%" height="100%"><AreaChart data={revenueData}><defs><linearGradient id="rev" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0f766e" stopOpacity={0.18} /><stop offset="100%" stopColor="#0f766e" stopOpacity={0} /></linearGradient></defs><CartesianGrid stroke="#e2e8f0" strokeDasharray="4 4" vertical={false} /><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#94a3b8", fontSize: 12 }} /><YAxis axisLine={false} tickLine={false} tick={{ fill: "#94a3b8", fontSize: 12 }} tickFormatter={(v) => `${v / 1000}k`} /><Tooltip formatter={(value: number) => [`${value.toLocaleString("fr-FR")} €`, ""]} contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", boxShadow: "0 10px 30px rgba(15,23,42,.08)" }} /><Area type="monotone" dataKey="revenue" stroke="#0f766e" fill="url(#rev)" strokeWidth={2.5} /><Area type="monotone" dataKey="expenses" stroke="#cbd5e1" fill="transparent" strokeWidth={2} /></AreaChart></ResponsiveContainer>}</div><div className="mt-3 flex gap-5 text-xs text-muted-foreground"><span className="flex items-center gap-2"><i className="size-2 rounded-full bg-teal-700" />{t("revenue")}</span><span className="flex items-center gap-2"><i className="size-2 rounded-full bg-slate-300" />{t("expenses")}</span></div></CardContent></Card>
-      <Card className="border-border/70 surface-lift"><CardHeader className="pb-2"><CardTitle className="text-base">{t("watchlist")}</CardTitle><p className="mt-1 text-xs text-muted-foreground">{t("watchlistDescription")}</p></CardHeader><CardContent className="space-y-4 pt-3">{anomaliesQuery.isLoading ? <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">{t("loadingAlerts")}</div> : anomaliesQuery.isError ? <div className="rounded-xl border border-red-100 bg-red-50/60 px-4 py-8 text-center text-sm text-red-700">{t("errorAlerts")}</div> : anomalies.length === 0 ? <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">{t("noAnomaly")}</div> : anomalies.slice(0, 3).map((alert) => <div key={alert.id} className="flex gap-3 rounded-xl border border-border/60 bg-muted/50 p-3"><div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600"><AlertTriangle className="size-4" /></div><div className="min-w-0 flex-1"><p className="text-sm font-medium text-foreground">{alert.kind === "duplicate" ? "Transaction potentiellement en doublon" : "Montant inhabituel détecté"}</p><p className="mt-1 text-xs text-muted-foreground">{alert.message}</p></div><StatusBadge tone="danger">{t("check")}</StatusBadge></div>)}</CardContent></Card>
+  const insights = insightsQuery.data;
+  const anomalies = anomaliesQuery.data;
+  const now = new Date();
+  const upcomingAppointments = (upcomingQuery.data ?? [])
+    .filter(
+      appointment =>
+        appointment.status === "scheduled" &&
+        new Date(appointment.startsAt) >= now
+    )
+    .sort(
+      (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()
+    )
+    .slice(0, 4);
+  const recentDocuments = recentDocumentsQuery.data?.items ?? [];
+  const localeTag = toBcp47(locale);
+  const todayLabel = now.toLocaleDateString(localeTag, {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+  const clientChart = insights
+    ? [
+        { name: t("activeStatus"), value: insights.clients.active },
+        { name: t("leadStatus"), value: insights.clients.lead },
+        { name: t("inactiveStatus"), value: insights.clients.inactive },
+      ]
+    : [];
+  const documentChart = insights
+    ? [
+        { name: t("analyzedDocuments"), value: insights.documents.analyzed },
+        { name: t("totalDocuments"), value: insights.documents.total },
+      ]
+    : [];
+  const kpis = [
+    {
+      label: t("revenue"),
+      value: metrics ? `${metrics.revenue.toLocaleString(localeTag)} €` : "—",
+      icon: CircleDollarSign,
+      tone: "text-emerald-600",
+    },
+    {
+      label: t("todayAppointments"),
+      value: metrics ? String(metrics.todayAppointments) : "—",
+      icon: CalendarDays,
+      tone: "text-blue-600",
+    },
+    {
+      label: t("pendingInvoices"),
+      value: metrics ? String(metrics.pendingInvoices) : "—",
+      icon: FileText,
+      tone: "text-amber-600",
+    },
+    {
+      label: t("accountingAlerts"),
+      value: metrics ? String(metrics.alerts) : "—",
+      icon: AlertTriangle,
+      tone: "text-red-600",
+    },
+  ];
+  return (
+    <div className="min-w-0 w-full overflow-x-hidden">
+      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">
+            {todayLabel}
+          </p>
+          <h1 className="mt-2 max-w-xl text-2xl font-semibold text-foreground">
+            {t("welcome")}
+          </h1>
+          <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+            {t("welcomeDescription")}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled
+            title={t("actionUnavailable")}
+          >
+            <Plus className="ms-2 size-4" />
+            {t("newAction")}
+          </Button>
+          <ClientExportActions />
+        </div>
+      </div>
+      <Card className="mb-6 border-border/70">
+        <CardContent className="flex flex-wrap items-center gap-3 p-4">
+          <label
+            htmlFor="dashboard-period"
+            className="text-xs font-medium text-muted-foreground"
+          >
+            {t("dashboardPeriod")}
+          </label>
+          <select
+            id="dashboard-period"
+            value={dashboardPeriod}
+            onChange={event =>
+              setDashboardPeriod(
+                event.target.value as
+                  | "7d"
+                  | "30d"
+                  | "90d"
+                  | "12m"
+                  | "all"
+                  | "custom"
+              )
+            }
+            className="h-9 rounded-md border border-border bg-card px-3 text-sm text-foreground"
+          >
+            <option value="7d">{t("last7Days")}</option>
+            <option value="30d">{t("last30Days")}</option>
+            <option value="90d">{t("last90Days")}</option>
+            <option value="12m">{t("last12Months")}</option>
+            <option value="all">{t("allTime")}</option>
+            <option value="custom">{t("customPeriod")}</option>
+          </select>
+          {dashboardPeriod === "custom" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <label
+                htmlFor="dashboard-from"
+                className="text-xs text-muted-foreground"
+              >
+                {t("fromDate")}
+              </label>
+              <Input
+                id="dashboard-from"
+                type="date"
+                value={dashboardFrom}
+                onChange={event => setDashboardFrom(event.target.value)}
+                className="h-9 w-40"
+              />
+              <label
+                htmlFor="dashboard-to"
+                className="text-xs text-muted-foreground"
+              >
+                {t("toDate")}
+              </label>
+              <Input
+                id="dashboard-to"
+                type="date"
+                value={dashboardTo}
+                onChange={event => setDashboardTo(event.target.value)}
+                className="h-9 w-40"
+              />
+            </div>
+          )}
+          {dashboardPeriod === "custom" && dashboardInput === undefined && (
+            <p className="text-xs text-red-600">{t("invalidCustomPeriod")}</p>
+          )}
+        </CardContent>
+      </Card>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {kpis.map(kpi => (
+          <Card key={kpi.label} className="border-border/70">
+            <CardContent className="p-5">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {kpi.label}
+                  </p>
+                  <p className="mt-2 text-2xl font-semibold text-foreground">
+                    {kpi.value}
+                  </p>
+                </div>
+                <span className={`rounded-lg bg-secondary p-2 ${kpi.tone}`}>
+                  <kpi.icon className="size-4" />
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+        <Card className="border-border/70">
+          <CardHeader>
+            <CardTitle className="text-base">{t("clientStatistics")}</CardTitle>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {insights
+                ? `${insights.clients.total} ${t("clientsCountUnit")}`
+                : t("loadingGeneric")}
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="h-56">
+              {insightsQuery.isLoading ? (
+                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                  {t("loadingGeneric")}
+                </div>
+              ) : insightsQuery.isError ? (
+                <div className="flex h-full items-center justify-center text-sm text-red-600">
+                  {t("clientsLoadError")}
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={clientChart}>
+                    <CartesianGrid
+                      stroke="#e2e8f0"
+                      strokeDasharray="4 4"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="name"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: "#94a3b8", fontSize: 11 }}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: "#94a3b8", fontSize: 11 }}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 10,
+                        border: "1px solid #e2e8f0",
+                      }}
+                    />
+                    <Bar dataKey="value" fill="#0f766e" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-border/70">
+          <CardHeader>
+            <CardTitle className="text-base">{t("documentStatuses")}</CardTitle>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {insights
+                ? `${insights.documents.analyzed}/${insights.documents.total} ${t("analyzedDocuments").toLowerCase()}`
+                : t("loadingGeneric")}
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="h-56">
+              {insightsQuery.isLoading ? (
+                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                  {t("loadingGeneric")}
+                </div>
+              ) : insightsQuery.isError ? (
+                <div className="flex h-full items-center justify-center text-sm text-red-600">
+                  {t("documentsLoadError")}
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={documentChart}>
+                    <CartesianGrid
+                      stroke="#e2e8f0"
+                      strokeDasharray="4 4"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="name"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: "#94a3b8", fontSize: 11 }}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: "#94a3b8", fontSize: 11 }}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 10,
+                        border: "1px solid #e2e8f0",
+                      }}
+                    />
+                    <Bar dataKey="value" fill="#1d4ed8" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+      <div className="mt-6 grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+        <Card className="border-border/70">
+          <CardHeader>
+            <CardTitle className="text-base">
+              {t("financialPerformance")}
+            </CardTitle>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("revenuePeriod")}
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="h-64">
+              {emptyRevenueData.length === 0 ? (
+                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                  {t("noAnalytics")}
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={revenueData}>
+                    <defs>
+                      <linearGradient
+                        id="revenueGradient"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="5%"
+                          stopColor="#0f766e"
+                          stopOpacity={0.25}
+                        />
+                        <stop
+                          offset="95%"
+                          stopColor="#0f766e"
+                          stopOpacity={0}
+                        />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid
+                      stroke="#e2e8f0"
+                      strokeDasharray="4 4"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="month"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: "#94a3b8", fontSize: 11 }}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: "#94a3b8", fontSize: 11 }}
+                    />
+                    <Tooltip
+                      formatter={(value: number | string) =>
+                        `${Number(value).toLocaleString(localeTag)} €`
+                      }
+                      contentStyle={{
+                        borderRadius: 10,
+                        border: "1px solid #e2e8f0",
+                      }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="revenue"
+                      stroke="#0f766e"
+                      strokeWidth={2}
+                      fill="url(#revenueGradient)"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-border/70">
+          <CardHeader>
+            <CardTitle className="text-base">{t("watchlist")}</CardTitle>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("watchlistDescription")}
+            </p>
+          </CardHeader>
+          <CardContent>
+            {anomaliesQuery.isLoading ? (
+              <p className="text-sm text-muted-foreground">
+                {t("loadingAlerts")}
+              </p>
+            ) : anomaliesQuery.isError ? (
+              <p className="text-sm text-red-600">{t("errorAlerts")}</p>
+            ) : !anomalies || anomalies.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("noAnomaly")}</p>
+            ) : (
+              <div className="space-y-3">
+                {anomalies.map(alert => (
+                  <div
+                    key={alert.id}
+                    className="flex items-start gap-3 rounded-xl border border-red-100 bg-red-50/60 p-3"
+                  >
+                    <AlertTriangle className="mt-0.5 size-4 text-red-600" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-red-800">
+                        {alert.kind === "duplicate"
+                          ? t("duplicateAlert")
+                          : t("unusualAmountAlert")}
+                      </p>
+                      <p className="mt-1 text-xs text-red-700/90">
+                        {alert.message}
+                      </p>
+                      <p className="mt-1 text-[11px] text-red-600/70">
+                        {new Date(alert.createdAt).toLocaleDateString(
+                          localeTag
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+        <Card className="border-border/70">
+          <CardContent className="pt-6">
+            <SectionHeading
+              title={t("upcomingAppointments")}
+              href="/appointments"
+              action={t("viewAgenda")}
+            />
+            {upcomingQuery.isLoading ? (
+              <p className="text-sm text-muted-foreground">
+                {t("loadingGeneric")}
+              </p>
+            ) : upcomingQuery.isError ? (
+              <p className="text-sm text-red-600">
+                {t("appointmentsLoadError")}
+              </p>
+            ) : upcomingAppointments.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {t("noUpcomingAppointments")}
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {upcomingAppointments.map(appointment => (
+                  <div key={appointment.id} className="flex items-center gap-3">
+                    <span className="w-14 shrink-0 text-sm font-semibold text-foreground">
+                      {new Date(appointment.startsAt).toLocaleTimeString(
+                        localeTag,
+                        { hour: "2-digit", minute: "2-digit" }
+                      )}
+                    </span>
+                    <span
+                      className="size-2 rounded-full bg-teal-500"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-foreground">
+                        {appointment.title}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(appointment.startsAt).toLocaleDateString(
+                          localeTag
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        <Card className="border-border/70">
+          <CardContent className="pt-6">
+            <SectionHeading
+              title={t("latestDocuments")}
+              href="/documents"
+              action={t("viewDocuments")}
+            />
+            {recentDocumentsQuery.isLoading ? (
+              <p className="text-sm text-muted-foreground">
+                {t("loadingGeneric")}
+              </p>
+            ) : recentDocumentsQuery.isError ? (
+              <p className="text-sm text-red-600">{t("documentsLoadError")}</p>
+            ) : recentDocuments.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {t("noDocumentsYet")}
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {recentDocuments.map(doc => (
+                  <div key={doc.id} className="flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-foreground">
+                        {doc.title}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {doc.number}
+                      </p>
+                    </div>
+                    <span className="text-sm font-semibold text-foreground">
+                      {Number(doc.amount).toLocaleString(localeTag)} €
+                    </span>
+                    <StatusBadge
+                      tone={documentStatusTone[doc.status] ?? "neutral"}
+                    >
+                      {t(documentStatusKey[doc.status] ?? "draftStatus")}
+                    </StatusBadge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
-    <div className="mt-7 grid gap-6 xl:grid-cols-2"><Card className="border-border/70 surface-lift"><CardHeader className="pb-2"><SectionHeading title={t("upcomingAppointments")} action={t("viewAgenda")} href="/appointments" /></CardHeader><CardContent className="space-y-1">{appointments.map((item) => <div key={item.time} className="flex items-center gap-4 border-b border-border/60 py-3 last:border-0"><span className="w-12 text-xs font-semibold text-muted-foreground">{item.time}</span><span className={`h-8 w-1 rounded-full ${item.color}`} /><div className="flex-1"><p className="text-sm font-medium text-foreground">{item.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{item.meta}</p></div><MoreHorizontal className="size-4 text-muted-foreground/75" /></div>)}</CardContent></Card><Card className="border-border/70 surface-lift"><CardHeader className="pb-2"><SectionHeading title={t("latestDocuments")} action={t("viewDocuments")} href="/documents" /></CardHeader><CardContent className="space-y-1">{documents.map((doc) => <div key={doc.number} className="flex items-center gap-3 border-b border-border/60 py-3 last:border-0"><div className="flex size-9 items-center justify-center rounded-lg bg-secondary text-muted-foreground"><FileText className="size-4" /></div><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-foreground">{doc.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{doc.number} · {doc.client}</p></div><div className="text-right"><p className="text-sm font-semibold text-foreground">{doc.amount}</p><StatusBadge tone={doc.tone}>{doc.status}</StatusBadge></div></div>)}</CardContent></Card></div>
-  </>;
+  );
 }
 
-function ClientCreateDialog() {
+function ClientCreateDialog(props: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const { t } = useLanguage();
-  const [open, setOpen] = useState(false);
+  const utils = trpc.useUtils();
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = props.open ?? internalOpen;
+  const setOpen = (next: boolean) => {
+    setInternalOpen(next);
+    props.onOpenChange?.(next);
+  };
   const [name, setName] = useState("");
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
-  const utils = trpc.useUtils();
-  const createClient = trpc.clients.create.useMutation({ onSuccess: async () => { setOpen(false); setName(""); setCompany(""); setEmail(""); setPhone(""); setNotes(""); await utils.clients.list.invalidate(); toast.success(t("createClient")); }, onError: (error) => toast.error(error.message || t("clientFileUnavailable")) });
-  return <><Button onClick={() => setOpen(true)} className="w-fit bg-slate-900 text-white"><Plus className="mr-2 size-4" />{t("newClientDialogTitle")}</Button><Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>{t("newClientDialogTitle")}</DialogTitle><DialogDescription>{t("clientDialogDescription")}</DialogDescription></DialogHeader><div className="grid gap-3"><Input aria-label={t("clientNameLabel")} value={name} onChange={(event) => setName(event.target.value)} placeholder={t("clientNameLabel")} /><Input aria-label={t("companyLabel")} value={company} onChange={(event) => setCompany(event.target.value)} placeholder={`${t("companyLabel")} (${t("optional")})`} /><div className="grid gap-3 sm:grid-cols-2"><Input aria-label={t("emailLabel")} type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={t("emailLabel")} /><Input aria-label={t("phoneLabel")} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder={t("phoneLabel")} /></div><Textarea aria-label={t("notesLabel")} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder={`${t("notesLabel")} (${t("optional")})`} /></div><DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>{t("cancel")}</Button><Button disabled={createClient.isPending || name.trim().length < 2} onClick={() => createClient.mutate({ name: name.trim(), company: company.trim() || undefined, email: email.trim() || undefined, phone: phone.trim() || undefined, notes: notes.trim() || undefined })}>{createClient.isPending ? t("creatingClient") : t("createClient")}</Button></DialogFooter></DialogContent></Dialog></>;
+  const createClient = trpc.clients.create.useMutation({
+    onSuccess: async () => {
+      await utils.clients.list.invalidate();
+      await utils.dashboard.insights.invalidate();
+      toast.success(t("createClient"));
+      setOpen(false);
+      setName("");
+      setCompany("");
+      setEmail("");
+      setPhone("");
+      setNotes("");
+    },
+    onError: error => toast.error(error.message || t("clientFileUnavailable")),
+  });
+  return (
+    <div>
+      <Button
+        onClick={() => setOpen(true)}
+        className="w-fit bg-slate-900 text-white"
+      >
+        <Plus className="ms-2 size-4" />
+        {t("newClientDialogTitle")}
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t("newClientDialogTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("clientDialogDescription")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-xs font-medium text-foreground sm:col-span-2">
+              {t("clientNameLabel")}
+              <Input
+                value={name}
+                onChange={event => setName(event.target.value)}
+              />
+            </label>
+            <label className="grid gap-1 text-xs font-medium text-foreground">
+              {t("companyLabel")}
+              <Input
+                value={company}
+                onChange={event => setCompany(event.target.value)}
+              />
+            </label>
+            <label className="grid gap-1 text-xs font-medium text-foreground">
+              {t("emailLabel")}
+              <Input
+                type="email"
+                value={email}
+                onChange={event => setEmail(event.target.value)}
+              />
+            </label>
+            <label className="grid gap-1 text-xs font-medium text-foreground">
+              {t("phoneLabel")}
+              <Input
+                value={phone}
+                onChange={event => setPhone(event.target.value)}
+              />
+            </label>
+            <label className="grid gap-1 text-xs font-medium text-foreground sm:col-span-2">
+              {t("notesLabel")}
+              <Textarea
+                value={notes}
+                onChange={event => setNotes(event.target.value)}
+                rows={3}
+              />
+            </label>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              {t("cancel")}
+            </Button>
+            <Button
+              onClick={() =>
+                createClient.mutate({
+                  name: name.trim(),
+                  company: company.trim() || undefined,
+                  email: email.trim() || undefined,
+                  phone: phone.trim() || undefined,
+                  notes: notes.trim() || undefined,
+                })
+              }
+              disabled={createClient.isPending || name.trim().length < 2}
+            >
+              {createClient.isPending ? t("creatingClient") : t("createClient")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
 }
 
-function DocumentCreateDialog() {
+function DocumentCreateDialog(props: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const { t } = useLanguage();
-  const [open, setOpen] = useState(false);
+  const utils = trpc.useUtils();
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = props.open ?? internalOpen;
+  const setOpen = (next: boolean) => {
+    setInternalOpen(next);
+    props.onOpenChange?.(next);
+  };
   const [kind, setKind] = useState<"quote" | "invoice">("invoice");
   const [number, setNumber] = useState("");
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
-  const utils = trpc.useUtils();
-  const createDocument = trpc.documents.create.useMutation({ onSuccess: async () => { setOpen(false); setNumber(""); setTitle(""); setAmount(""); await utils.documents.list.invalidate(); toast.success(t("documentCreated")); }, onError: (error) => toast.error(error.message || t("documentCreateError")) });
-  return <><Button onClick={() => setOpen(true)} className="w-fit bg-slate-900 text-white"><Plus className="mr-2 size-4" />{t("newDocumentDialogTitle")}</Button><Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>{t("newDocumentDialogTitle")}</DialogTitle><DialogDescription>{t("documentDialogDescription")}</DialogDescription></DialogHeader><div className="grid gap-3"><label className="text-sm text-muted-foreground">{t("typeLabel")}<select value={kind} onChange={(event) => setKind(event.target.value as "quote" | "invoice")} className="mt-1 w-full rounded-md border border-border bg-card px-3 py-2 text-sm"><option value="invoice">{t("invoice")}</option><option value="quote">{t("quote")}</option></select></label><Input aria-label={t("documentNumberLabel")} value={number} onChange={(event) => setNumber(event.target.value)} placeholder={t("documentNumberPlaceholder")} /><Input aria-label={t("titleLabel")} value={title} onChange={(event) => setTitle(event.target.value)} placeholder={t("titleLabel")} /><Input aria-label={t("amountLabel")} inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={t("amountPlaceholder")} /></div><DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>{t("cancel")}</Button><Button disabled={createDocument.isPending || number.trim().length < 1 || title.trim().length < 1 || !/^\d+(\.\d{1,2})?$/.test(amount)} onClick={() => createDocument.mutate({ kind, number: number.trim(), title: title.trim(), amount })}>{createDocument.isPending ? t("creatingDocument") : t("createDocument")}</Button></DialogFooter></DialogContent></Dialog></>;
+  const createDocument = trpc.documents.create.useMutation({
+    onSuccess: async () => {
+      await utils.documents.list.invalidate();
+      await utils.dashboard.insights.invalidate();
+      toast.success(t("documentCreated"));
+      setOpen(false);
+      setNumber("");
+      setTitle("");
+      setAmount("");
+    },
+    onError: error => toast.error(error.message || t("documentCreateError")),
+  });
+  const valid =
+    /^\d+(\.\d{1,2})?$/.test(amount) &&
+    title.trim().length > 0 &&
+    number.trim().length > 0;
+  return (
+    <div>
+      <Button
+        onClick={() => setOpen(true)}
+        className="w-fit bg-slate-900 text-white"
+      >
+        <Plus className="ms-2 size-4" />
+        {t("newDocumentDialogTitle")}
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t("newDocumentDialogTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("documentDialogDescription")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-xs font-medium text-foreground sm:col-span-2">
+              {t("typeLabel")}
+              <select
+                value={kind}
+                onChange={event =>
+                  setKind(event.target.value as "quote" | "invoice")
+                }
+                className="h-9 rounded-md border border-border bg-card px-3 text-sm text-foreground"
+              >
+                <option value="invoice">{t("invoice")}</option>
+                <option value="quote">{t("quote")}</option>
+              </select>
+            </label>
+            <label className="grid gap-1 text-xs font-medium text-foreground">
+              {t("documentNumberLabel")}
+              <Input
+                value={number}
+                onChange={event => setNumber(event.target.value)}
+                placeholder={t("documentNumberPlaceholder")}
+              />
+            </label>
+            <label className="grid gap-1 text-xs font-medium text-foreground">
+              {t("titleLabel")}
+              <Input
+                value={title}
+                onChange={event => setTitle(event.target.value)}
+              />
+            </label>
+            <label className="grid gap-1 text-xs font-medium text-foreground sm:col-span-2">
+              {t("amountLabel")}
+              <Input
+                inputMode="decimal"
+                value={amount}
+                onChange={event => setAmount(event.target.value)}
+                placeholder={t("amountPlaceholder")}
+              />
+            </label>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              {t("cancel")}
+            </Button>
+            <Button
+              onClick={() =>
+                createDocument.mutate({
+                  kind,
+                  number: number.trim(),
+                  title: title.trim(),
+                  amount,
+                })
+              }
+              disabled={createDocument.isPending || !valid}
+            >
+              {createDocument.isPending
+                ? t("creatingDocument")
+                : t("createDocument")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
 }
 
-const clientExportColumns: ClientExportColumn[] = [
-  { key: "name", label: "Nom" },
-  { key: "company", label: "Société" },
-  { key: "email", label: "Email" },
-  { key: "phone", label: "Téléphone" },
-  { key: "status", label: "Statut" },
-];
-
-function ClientExportActions({ rows, filterSummary }: { rows: ReturnType<typeof buildClientExportRows>; filterSummary: string }) {
+function ClientExportActions() {
   const { t } = useLanguage();
-  const [exporting, setExporting] = useState<"idle" | "excel" | "pdf">("idle");
-  const runExport = async (format: "excel" | "pdf") => {
-    if (rows.length === 0) { toast.error(t("exportNoRows")); return; }
+  const columns = useClientExportColumns();
+  const exportQuery = trpc.clients.list.useQuery({
+    pageSize: 100,
+    sortBy: "name",
+  });
+  const [exporting, setExporting] = useState<"xlsx" | "pdf" | null>(null);
+  const rows = useMemo(
+    () =>
+      buildClientExportRows(
+        (exportQuery.data?.items ?? []).map(client => ({
+          id: client.id,
+          name: client.name,
+          company: client.company ?? "",
+          email: client.email ?? "",
+          phone: client.phone ?? "",
+          status: client.status,
+        }))
+      ),
+    [exportQuery.data]
+  );
+  const handleExport = async (format: "xlsx" | "pdf") => {
+    if (rows.length === 0) {
+      toast.error(t("exportNoRows"));
+      return;
+    }
     setExporting(format);
     try {
-      const normalized = buildClientExportRows(rows);
-      if (format === "excel") {
-        const ExcelJS = await import("exceljs");
+      if (format === "xlsx") {
+        const { default: ExcelJS } = await import("exceljs");
         const workbook = new ExcelJS.Workbook();
-        workbook.creator = "SMB Back Office";
-        workbook.created = new Date();
-        const worksheet = workbook.addWorksheet("Clients", { properties: { tabColor: { argb: "2563EB" } } });
-        worksheet.columns = clientExportColumns.map((column) => ({
+        const worksheet = workbook.addWorksheet("Clients", {
+          properties: { tabColor: { argb: "2563EB" } },
+        });
+        worksheet.columns = columns.map(column => ({
           header: column.label,
           key: column.key,
-          width: Math.max(14, Math.min(32, column.label.length + 8)),
         }));
-        normalized.forEach((row) => {
-          worksheet.addRow(Object.fromEntries(clientExportColumns.map((column) => [column.key, toSafeSpreadsheetCell(String(row[column.key] ?? ""))])));
-        });
         const headerRow = worksheet.getRow(1);
-        headerRow.font = { bold: true, color: { argb: "FFFFFFFF" } };
-        headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "2563EB" } };
-        headerRow.alignment = { vertical: "middle", wrapText: true };
-        headerRow.height = 24;
-        worksheet.autoFilter = { from: "A1", to: `${String.fromCharCode(64 + clientExportColumns.length)}${worksheet.rowCount}` };
+        headerRow.font = { bold: true, color: { argb: "FFFFFF" } };
+        headerRow.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "1E293B" },
+        };
+        rows.forEach(row => {
+          worksheet.addRow(
+            Object.fromEntries(
+              columns.map(column => [
+                column.key,
+                toSafeSpreadsheetCell(row[column.key as keyof typeof row]),
+              ])
+            )
+          );
+        });
+        worksheet.autoFilter = {
+          from: "A1",
+          to: `${String.fromCharCode(64 + columns.length)}1`,
+        };
         worksheet.views = [{ state: "frozen", ySplit: 1 }];
-        await worksheet.protect("smb-backoffice-export", { selectLockedCells: true, selectUnlockedCells: true, formatCells: false, formatColumns: false, formatRows: false, insertRows: false, deleteRows: false });
+        worksheet.protect("smb-backoffice-export", {
+          selectLockedCells: false,
+        });
         const buffer = await workbook.xlsx.writeBuffer();
-        const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+        const blob = new Blob([buffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        });
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement("a");
         anchor.href = url;
@@ -183,107 +1017,1278 @@ function ClientExportActions({ rows, filterSummary }: { rows: ReturnType<typeof 
         anchor.click();
         URL.revokeObjectURL(url);
       } else {
-        const { jsPDF } = await import("jspdf");
-        const pdf = new jsPDF({ unit: "pt", format: "a4" });
-        pdf.setFontSize(16); pdf.text(t("clientExportTitle"), 40, 44);
-        pdf.setFontSize(9); pdf.setTextColor(100); pdf.text(`${filterSummary} · ${rows.length} ${t("clientsCount")}`, 40, 62);
-        pdf.setTextColor(30);
-        const lines = buildClientPdfLines(normalized, clientExportColumns);
-        const widths = [100, 115, 145, 90, 70]; let y = 88;
-        lines.forEach((line, rowIndex) => {
-          let x = 40;
-          line.forEach((cell, index) => { const text = pdf.splitTextToSize(cell, widths[index] - 8) as string[]; pdf.setFontSize(rowIndex === 0 ? 9 : 8); pdf.setFont("helvetica", rowIndex === 0 ? "bold" : "normal"); pdf.text(text[0] ?? "", x, y); x += widths[index]; });
-          y += 18;
-          if (y > 780) { pdf.addPage(); y = 44; }
+        const { default: jsPDF } = await import("jspdf");
+        const doc = new jsPDF({ orientation: "landscape" });
+        let y = 18;
+        doc.setFontSize(14);
+        doc.text("Clients", 14, y);
+        y += 10;
+        doc.setFontSize(9);
+        rows.forEach(row => {
+          if (y > 190) {
+            doc.addPage();
+            y = 18;
+          }
+          const line = buildClientPdfLines([row], columns)[0].join("  ·  ");
+          doc.text(line, 14, y, { maxWidth: 260 });
+          y += 8;
         });
-        pdf.save(`clients-filtres-${new Date().toISOString().slice(0, 10)}.pdf`);
+        doc.save(
+          `clients-filtres-${new Date().toISOString().slice(0, 10)}.pdf`
+        );
       }
       toast.success(t("exportSuccess"));
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("exportError"));
-    } finally { setExporting("idle"); }
+    } catch {
+      toast.error(t("exportError"));
+    } finally {
+      setExporting(null);
+    }
   };
-  return <div className="flex flex-wrap items-center gap-2" aria-live="polite"><Button size="sm" variant="outline" onClick={() => void runExport("excel")} disabled={exporting !== "idle" || rows.length === 0} aria-label={t("exportExcel")}><Download className={`mr-1 size-3.5 ${exporting === "excel" ? "animate-pulse" : ""}`} />{exporting === "excel" ? t("exporting") : t("exportExcel")}</Button><Button size="sm" variant="outline" onClick={() => void runExport("pdf")} disabled={exporting !== "idle" || rows.length === 0} aria-label={t("exportPdf")}><Download className={`mr-1 size-3.5 ${exporting === "pdf" ? "animate-pulse" : ""}`} />{exporting === "pdf" ? t("exporting") : t("exportPdf")}</Button></div>;
+  return (
+    <div className="flex items-center gap-2">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => void handleExport("xlsx")}
+        disabled={exporting !== null || exportQuery.isLoading}
+      >
+        {exporting === "xlsx" ? (
+          <Loader2 className="ms-1 size-3.5 animate-spin" />
+        ) : (
+          <Download className="ms-1 size-3.5" />
+        )}
+        Excel
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => void handleExport("pdf")}
+        disabled={exporting !== null || exportQuery.isLoading}
+      >
+        {exporting === "pdf" ? (
+          <Loader2 className="ms-1 size-3.5 animate-spin" />
+        ) : (
+          <Download className="ms-1 size-3.5" />
+        )}
+        PDF
+      </Button>
+    </div>
+  );
 }
 
 function SavedClientFilters({
   filters,
   onApply,
+  onDelete,
 }: {
-  filters: { query?: string; status?: "active" | "lead" | "inactive"; hasEmail?: boolean; sortBy?: "updatedAt" | "name"; aiCategory?: string };
-  onApply: (filters: { query?: string; status?: "active" | "lead" | "inactive"; hasEmail?: boolean; sortBy?: "updatedAt" | "name"; aiCategory?: string }) => void;
+  filters: Array<{
+    id: number;
+    name: string;
+    search: string;
+    status: string;
+    hasEmail: boolean;
+  }>;
+  onApply: (filter: {
+    search: string;
+    status: string;
+    hasEmail: boolean;
+  }) => void;
+  onDelete: (id: number) => void;
 }) {
   const { t } = useLanguage();
-  const [name, setName] = useState("");
-  const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
-  const utils = trpc.useUtils();
-  const presets = trpc.clients.savedFilters.useQuery();
-  const save = trpc.clients.saveFilter.useMutation({ onSuccess: async () => { setName(""); await utils.clients.savedFilters.invalidate(); toast.success(t("filterSaved")); }, onError: (error) => toast.error(error.message) });
-  const remove = trpc.clients.deleteFilter.useMutation({ onSuccess: async () => { await utils.clients.savedFilters.invalidate(); toast.success(t("deleteFilter")); }, onError: (error) => toast.error(error.message) });
-  const rename = trpc.clients.renameFilter.useMutation({ onSuccess: async () => { setRenaming(null); await utils.clients.savedFilters.invalidate(); toast.success(t("filterRenamed")); }, onError: (error) => toast.error(error.message) });
-  return <><div className="flex flex-wrap items-center gap-2" aria-label={t("savedFilters")}>
-    <Save className="size-4 text-muted-foreground/75" aria-hidden="true" />
-    <Input aria-label={t("filterName")} value={name} onChange={(event) => setName(event.target.value)} placeholder={t("filterName")} className="h-10 w-36" maxLength={80} />
-    <Button size="sm" variant="outline" disabled={save.isPending || !name.trim()} onClick={() => save.mutate({ name: name.trim(), filters })}>{save.isPending ? "…" : t("saveFilter")}</Button>
-    <select aria-label={t("savedFilters")} defaultValue="" onChange={(event) => { const selected = presets.data?.find((preset) => String(preset.id) === event.target.value); if (selected) onApply(selected.filters); event.currentTarget.value = ""; }} className="h-10 max-w-48 rounded-md border border-border bg-card px-3 text-sm text-foreground">
-      <option value="">{t("savedFilters")}</option>
-      {(presets.data ?? []).map((preset) => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
-    </select>
-    {(presets.data ?? []).map((preset) => <span key={`actions-${preset.id}`} className="inline-flex items-center gap-1"><Button size="sm" variant="ghost" aria-label={`${t("renameFilter")} ${preset.name}`} disabled={rename.isPending} onClick={() => setRenaming({ id: preset.id, name: preset.name })}><Pencil className="size-3.5" /></Button><Button size="sm" variant="ghost" aria-label={`${t("deleteFilter")} ${preset.name}`} disabled={remove.isPending} onClick={() => remove.mutate({ id: preset.id })}><Trash2 className="size-3.5" /></Button></span>)}
-  </div><Dialog open={renaming !== null} onOpenChange={(open) => { if (!open && !rename.isPending) setRenaming(null); }}><DialogContent><DialogHeader><DialogTitle>{t("renameFilter")}</DialogTitle><DialogDescription>{t("renameFilterDescription")}</DialogDescription></DialogHeader><Input autoFocus aria-label={t("filterName")} maxLength={80} value={renaming?.name ?? ""} onChange={(event) => setRenaming((current) => current ? { ...current, name: event.target.value } : current)} /><DialogFooter><Button variant="ghost" onClick={() => setRenaming(null)} disabled={rename.isPending}>{t("cancel")}</Button><Button disabled={rename.isPending || !renaming?.name.trim()} onClick={() => renaming && rename.mutate({ id: renaming.id, name: renaming.name.trim() })}>{rename.isPending ? "…" : t("confirm")}</Button></DialogFooter></DialogContent></Dialog></>;
+  if (filters.length === 0) return null;
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-2">
+      <span className="text-xs font-medium text-muted-foreground">
+        {t("savedFilters")}
+      </span>
+      {filters.map(filter => (
+        <span
+          key={filter.id}
+          className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-1 text-xs text-foreground"
+        >
+          <button
+            type="button"
+            onClick={() => onApply(filter)}
+            className="font-medium hover:text-teal-700"
+          >
+            {filter.name}
+          </button>
+          <button
+            type="button"
+            onClick={() => onDelete(filter.id)}
+            aria-label={`${t("delete")} ${filter.name}`}
+            className="text-muted-foreground hover:text-red-600"
+          >
+            ×
+          </button>
+        </span>
+      ))}
+    </div>
+  );
 }
 
 function ClientsPage() {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
+  const utils = trpc.useUtils();
   const [searchInput, setSearchInput] = useState("");
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "lead" | "inactive">("all");
-  const [hasEmail, setHasEmail] = useState<"all" | "yes" | "no">("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [hasEmail, setHasEmail] = useState(false);
   const [aiCategory, setAiCategory] = useState("all");
-  const [sortBy, setSortBy] = useState<"updatedAt" | "name">("updatedAt");
+  const [sortBy, setSortBy] = useState("updatedAt");
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  useEffect(() => { const timer = window.setTimeout(() => { setQuery(searchInput); setPage(1); }, 250); return () => window.clearTimeout(timer); }, [searchInput]);
-  const clientsQuery = trpc.clients.list.useQuery({ query: query.trim() || undefined, status: statusFilter === "all" ? undefined : statusFilter, hasEmail: hasEmail === "all" ? undefined : hasEmail === "yes", aiCategory: aiCategory === "all" ? undefined : aiCategory, sortBy, page, pageSize: 20 });
-  const exportClientsQuery = trpc.clients.list.useQuery({ query: query.trim() || undefined, status: statusFilter === "all" ? undefined : statusFilter, hasEmail: hasEmail === "all" ? undefined : hasEmail === "yes", aiCategory: aiCategory === "all" ? undefined : aiCategory, sortBy, page: 1, pageSize: 100 });
-  const detailQuery = trpc.clients.detail.useQuery({ clientId: selectedId ?? 0 }, { enabled: selectedId !== null }); const auditQuery = trpc.clients.audit.useQuery({ clientId: selectedId ?? 0 }, { enabled: selectedId !== null });
-  const liveClients = clientsQuery.data?.items.map((client) => ({ id: client.id, name: client.name, contact: client.company ?? "Client", email: client.email ?? "", phone: client.phone ?? "", notes: client.notes ?? "", status: client.status === "active" ? "Actif" : client.status === "lead" ? "Prospect" : "Inactif", aiCategories: client.aiCategories ?? [], value: "—", initials: client.name.slice(0, 2).toUpperCase() })) ?? [];
-  const filtered = liveClients;
-  const exportRows = buildClientExportRows(exportClientsQuery.data?.items.map((client) => ({ id: client.id, name: client.name, company: client.company ?? "", email: client.email ?? "", phone: client.phone ?? "", status: client.status === "active" ? t("activeStatus") : client.status === "lead" ? t("leadStatus") : t("inactiveStatus") })) ?? []);
-  const filterSummary = [query.trim() ? `${t("searchClient")}: ${query.trim()}` : t("allStatuses"), statusFilter !== "all" ? t(`${statusFilter}Status` as "activeStatus" | "leadStatus" | "inactiveStatus") : "", hasEmail !== "all" ? (hasEmail === "yes" ? t("emailFilter") : t("emailMissing")) : "", aiCategory !== "all" ? `${t("aiCategoryFilter")}: ${aiCategory}` : ""].filter(Boolean).join(" · ");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [renameTarget, setRenameTarget] = useState<{
+    id: number;
+    name: string;
+  } | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [confirmState, setConfirmState] = useState<ConfirmState>(null);
+  const [savedFilters, setSavedFilters] = useState<
+    Array<{
+      id: number;
+      name: string;
+      search: string;
+      status: string;
+      hasEmail: boolean;
+    }>
+  >([]);
+  const localeTag = toBcp47(locale);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setQuery(searchInput);
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+  const clientsQuery = trpc.clients.list.useQuery({
+    query: query.trim() || undefined,
+    status:
+      statusFilter === "all"
+        ? undefined
+        : (statusFilter as "active" | "lead" | "inactive"),
+    hasEmail: hasEmail || undefined,
+    aiCategory: aiCategory === "all" ? undefined : aiCategory,
+    sortBy: sortBy as "name" | "updatedAt",
+    page,
+    pageSize: 10,
+  });
+  const detailQuery = trpc.clients.detail.useQuery(
+    { clientId: selectedId ?? 0 },
+    { enabled: selectedId !== null }
+  );
+  const auditQuery = trpc.clients.audit.useQuery(
+    { clientId: selectedId ?? 0 },
+    { enabled: selectedId !== null }
+  );
+  const liveClients = (clientsQuery.data?.items ?? []).map(client => ({
+    id: client.id,
+    name: client.name,
+    company: client.company ?? t("defaultClientName"),
+    email: client.email,
+    phone: client.phone,
+    status: client.status,
+    notes: client.notes,
+  }));
   const detail = detailQuery.data;
+  const audit = auditQuery.data;
+  const updateInteraction = trpc.clients.updateInteraction.useMutation({
+    onSuccess: async () => {
+      await utils.clients.detail.invalidate();
+      toast.success(t("interactionUpdated"));
+    },
+    onError: error => toast.error(error.message || t("interactionUpdateError")),
+  });
+  const deleteInteraction = trpc.clients.deleteInteraction.useMutation({
+    onSuccess: async () => {
+      await utils.clients.detail.invalidate();
+      toast.success(t("interactionDeleted"));
+    },
+    onError: error => toast.error(error.message || t("interactionDeleteError")),
+  });
+  const updateClient = trpc.clients.update.useMutation({
+    onSuccess: async () => {
+      await utils.clients.list.invalidate();
+      await utils.clients.detail.invalidate();
+      toast.success(t("clientUpdated"));
+    },
+    onError: error => toast.error(error.message || t("clientUpdateError")),
+  });
+  const deleteClient = trpc.clients.delete.useMutation({
+    onSuccess: async () => {
+      await utils.clients.list.invalidate();
+      await utils.dashboard.insights.invalidate();
+      toast.success(t("clientDeleted"));
+      setSelectedId(null);
+    },
+    onError: error => toast.error(error.message || t("clientDeleteError")),
+  });
+  const saveFilter = () => {
+    const name = `${t("savedFilters")} ${savedFilters.length + 1}`;
+    setSavedFilters(current => [
+      ...current,
+      {
+        id: Date.now(),
+        name,
+        search: searchInput,
+        status: statusFilter,
+        hasEmail,
+      },
+    ]);
+  };
+  const confirmTitle =
+    confirmState?.kind === "client"
+      ? t("deleteClientConfirmTitle")
+      : confirmState?.kind === "interaction"
+        ? t("deleteInteractionConfirmTitle")
+        : confirmState?.kind === "document"
+          ? t("deleteDocumentConfirmTitle")
+          : confirmState?.kind === "appointment"
+            ? t("cancelAppointmentConfirmTitle")
+            : "";
+  const confirmDescription =
+    confirmState?.kind === "client"
+      ? t("deleteClientConfirmDescription")
+      : confirmState?.kind === "interaction"
+        ? t("deleteInteractionConfirmDescription")
+        : confirmState?.kind === "document"
+          ? t("deleteDocumentConfirmDescription").replace(
+              "{number}",
+              confirmState.number
+            )
+          : confirmState?.kind === "appointment"
+            ? t("cancelAppointmentConfirmDescription").replace(
+                "{title}",
+                confirmState.title
+              )
+            : "";
+  const runConfirm = () => {
+    if (!confirmState) return;
+    if (confirmState.kind === "client")
+      deleteClient.mutate({ id: confirmState.id });
+    else if (confirmState.kind === "interaction")
+      deleteInteraction.mutate({ id: confirmState.id });
+    setConfirmState(null);
+  };
+  const openRename = (id: number, name: string) => {
+    setRenameTarget({ id, name });
+    setRenameValue(name);
+  };
+  const saveRename = () => {
+    if (!renameTarget || renameValue.trim().length < 2) return;
+    updateClient.mutate({ id: renameTarget.id, name: renameValue.trim() });
+    setRenameTarget(null);
+  };
+  return (
+    <div className="min-w-0 w-full overflow-x-hidden">
+      <PageIntro
+        action={t("newClientDialogTitle")}
+        icon={Users}
+        onAction={() => setCreateOpen(true)}
+      />
+      <ClientCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <SavedClientFilters
+        filters={savedFilters}
+        onApply={filter => {
+          setSearchInput(filter.search);
+          setStatusFilter(filter.status);
+          setHasEmail(filter.hasEmail);
+        }}
+        onDelete={id =>
+          setSavedFilters(current => current.filter(item => item.id !== id))
+        }
+      />
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-1 flex-wrap items-center gap-2">
+          <div className="relative w-full max-w-xs">
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              aria-label={t("searchClient")}
+              value={searchInput}
+              onChange={event => setSearchInput(event.target.value)}
+              placeholder={t("searchClient")}
+              className="ps-9"
+            />
+          </div>
+          <select
+            aria-label={t("statusLabel")}
+            value={statusFilter}
+            onChange={event => {
+              setStatusFilter(event.target.value);
+              setPage(1);
+            }}
+            className="h-9 rounded-md border border-border bg-card px-3 text-sm text-foreground"
+          >
+            <option value="all">{t("allStatuses")}</option>
+            <option value="active">{t("activeStatus")}</option>
+            <option value="lead">{t("leadStatus")}</option>
+            <option value="inactive">{t("inactiveStatus")}</option>
+          </select>
+          <select
+            aria-label={t("aiCategoryFilter")}
+            value={aiCategory}
+            onChange={event => {
+              setAiCategory(event.target.value);
+              setPage(1);
+            }}
+            className="h-9 rounded-md border border-border bg-card px-3 text-sm text-foreground"
+          >
+            <option value="all">{t("aiCategoryFilter")}</option>
+            <option value="invoice">{t("aiCategoryInvoice")}</option>
+            <option value="quote">{t("aiCategoryQuote")}</option>
+            <option value="payment">{t("aiCategoryPayment")}</option>
+            <option value="legal">{t("aiCategoryLegal")}</option>
+            <option value="other">{t("aiCategoryOther")}</option>
+          </select>
+          <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={hasEmail}
+              onChange={event => {
+                setHasEmail(event.target.checked);
+                setPage(1);
+              }}
+              className="size-4 rounded border-border"
+            />
+            {t("emailLabel")}
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label={t("sortClients")}
+            value={sortBy}
+            onChange={event => {
+              setSortBy(event.target.value);
+              setPage(1);
+            }}
+            className="h-9 rounded-md border border-border bg-card px-3 text-sm text-foreground"
+          >
+            <option value="updatedAt">{t("sortRecent")}</option>
+            <option value="name">{t("sortName")}</option>
+          </select>
+          <Button variant="outline" size="sm" onClick={saveFilter}>
+            <SlidersHorizontal className="ms-1 size-3.5" />
+            {t("saveFilter")}
+          </Button>
+        </div>
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
+        <Card className="border-border/70">
+          <CardContent className="p-0">
+            {clientsQuery.isLoading ? (
+              <p className="p-6 text-sm text-muted-foreground">
+                {t("loadingClients")}
+              </p>
+            ) : clientsQuery.isError ? (
+              <p className="p-6 text-sm text-red-600">
+                {t("clientsLoadError")}
+              </p>
+            ) : liveClients.length === 0 ? (
+              <p className="p-6 text-sm text-muted-foreground">
+                {t("noClientResults")}
+              </p>
+            ) : (
+              liveClients.map(client => (
+                <button
+                  key={client.id}
+                  type="button"
+                  onClick={() => setSelectedId(client.id)}
+                  className={`flex w-full items-center gap-4 border-t border-border/60 px-5 py-4 text-start transition first:border-0 hover:bg-secondary/60 ${
+                    selectedId === client.id ? "bg-secondary/80" : ""
+                  }`}
+                >
+                  <div className="flex size-10 items-center justify-center rounded-full bg-teal-50 text-sm font-semibold text-teal-700">
+                    {client.name.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {client.name}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {client.company} · {client.email ?? t("emailMissing")}
+                    </p>
+                  </div>
+                  <div className="hidden text-end sm:block">
+                    <p className="max-w-48 truncate text-xs text-muted-foreground">
+                      {client.notes || t("noNote")}
+                    </p>
+                    <p className="mt-1">
+                      <StatusBadge
+                        tone={clientStatusTone[client.status] ?? "neutral"}
+                      >
+                        {t(clientStatusKey[client.status] ?? "activeStatus")}
+                      </StatusBadge>
+                    </p>
+                  </div>
+                </button>
+              ))
+            )}
+          </CardContent>
+        </Card>
+        <div className="space-y-6">
+          <Card className="border-border/70">
+            <CardHeader>
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-base">
+                  {detail ? detail.client.name : t("clientFile")}
+                </CardTitle>
+                {detail && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        openRename(detail.client.id, detail.client.name)
+                      }
+                    >
+                      <Pencil className="ms-1 size-3.5" />
+                      {t("edit")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-red-600"
+                      onClick={() =>
+                        setConfirmState({
+                          kind: "client",
+                          id: detail.client.id,
+                        })
+                      }
+                    >
+                      <Trash2 className="ms-1 size-3.5" />
+                      {t("delete")}
+                    </Button>
+                  </div>
+                )}
+              </div>
+              {detail && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {detail.client.company ?? t("companyMissing")} ·{" "}
+                  {detail.client.phone ?? t("phoneMissing")} · {t("notesLabel")}{" "}
+                  : {detail.client.notes || t("noNote")}
+                </p>
+              )}
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {detailQuery.isLoading ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("loadingClientFile")}
+                </p>
+              ) : detailQuery.isError ? (
+                <p className="text-sm text-red-600">
+                  {t("clientFileUnavailable")}
+                </p>
+              ) : !detail ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("clientFileUnavailable")}
+                </p>
+              ) : (
+                <>
+                  <div className="rounded-xl bg-slate-50 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/75">
+                      {t("notesLabel")}
+                    </p>
+                    <p className="mt-2 text-sm text-foreground">
+                      {detail.client.notes || t("noNote")}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground/75">
+                      {t("interactionsHistory")}
+                    </p>
+                    {detail.interactions.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        {t("noInteraction")}
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {detail.interactions.map(interaction => (
+                          <div
+                            key={interaction.id}
+                            className="rounded-xl border border-border/60 p-3"
+                          >
+                            <p className="text-sm text-foreground">
+                              {interaction.summary}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {new Date(
+                                interaction.happenedAt
+                              ).toLocaleDateString(localeTag)}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground/75">
+                      {t("linkedDocuments")}
+                    </p>
+                    {detail.documents.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        {t("noLinkedDocuments")}
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {detail.documents.map(document => (
+                          <div
+                            key={document.id}
+                            className="flex items-center justify-between gap-3 rounded-xl border border-border/60 p-3"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-foreground">
+                                {document.title}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {document.kind === "quote"
+                                  ? t("quote")
+                                  : t("invoice")}{" "}
+                                · {document.number}
+                              </p>
+                            </div>
+                            <StatusBadge
+                              tone={
+                                documentStatusTone[document.status] ?? "neutral"
+                              }
+                            >
+                              {t(
+                                documentStatusKey[document.status] ??
+                                  "draftStatus"
+                              )}
+                            </StatusBadge>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+          <Card className="border-border/70">
+            <CardHeader>
+              <CardTitle className="text-base">{t("auditLog")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {auditQuery.isLoading ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("loadingAudit")}
+                </p>
+              ) : auditQuery.isError ? (
+                <p className="text-sm text-red-600">{t("auditLoadError")}</p>
+              ) : !audit || audit.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t("noAudit")}</p>
+              ) : (
+                <div className="space-y-2">
+                  {audit.map(entry => (
+                    <div
+                      key={entry.id}
+                      className="rounded-xl border border-border/60 p-3"
+                    >
+                      <p className="text-sm text-foreground">{entry.action}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {new Date(entry.createdAt).toLocaleString(localeTag)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+      <div
+        className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+        aria-label={t("clientsPagination")}
+      >
+        <p className="text-xs text-muted-foreground">
+          {clientsQuery.data?.total ?? 0} {t("clientsCountUnit")}
+        </p>
+        <div className="flex max-w-full flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setPage(current => Math.max(1, current - 1))}
+            disabled={page === 1 || clientsQuery.isLoading}
+          >
+            {t("previousPage")}
+          </Button>
+          <span className="self-center text-xs text-muted-foreground">
+            {t("pageNumber")} {page}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setPage(current => current + 1)}
+            disabled={
+              !clientsQuery.data ||
+              page * 10 >= clientsQuery.data.total ||
+              clientsQuery.isLoading
+            }
+          >
+            {t("nextPage")}
+          </Button>
+        </div>
+      </div>
+      <Dialog
+        open={renameTarget !== null}
+        onOpenChange={open => !open && setRenameTarget(null)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("renameClient")}</DialogTitle>
+            <DialogDescription>
+              {t("renameClientDescription")}
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            value={renameValue}
+            onChange={event => setRenameValue(event.target.value)}
+            aria-label={t("renameClient")}
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRenameTarget(null)}>
+              {t("cancel")}
+            </Button>
+            <Button
+              onClick={saveRename}
+              disabled={updateClient.isPending || renameValue.trim().length < 2}
+            >
+              {updateClient.isPending ? t("saving") : t("save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <AlertDialog
+        open={
+          confirmState?.kind === "client" ||
+          confirmState?.kind === "interaction"
+        }
+        onOpenChange={open => !open && setConfirmState(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{confirmTitle}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmDescription}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={runConfirm}
+              className={
+                confirmState?.kind === "appointment"
+                  ? "bg-slate-900 text-white hover:bg-slate-700"
+                  : "bg-red-600 text-white hover:bg-red-700"
+              }
+            >
+              {confirmState?.kind === "appointment"
+                ? t("confirm")
+                : t("delete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+type AppointmentStatus = "scheduled" | "completed" | "cancelled";
+const appointmentStatusKey: Record<AppointmentStatus, string> = {
+  scheduled: "scheduledStatus",
+  completed: "completedStatus",
+  cancelled: "cancelledStatus",
+};
+const appointmentStatusTone: Record<
+  AppointmentStatus,
+  "success" | "info" | "neutral" | "danger"
+> = {
+  scheduled: "info",
+  completed: "success",
+  cancelled: "neutral",
+};
+const toLocalInputValue = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}T${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+
+function AppointmentCreateDialog({
+  open,
+  onOpenChange,
+}: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const { t } = useLanguage();
+  const [internalOpen, setInternalOpen] = useState(false);
+  const dialogOpen = open ?? internalOpen;
+  const setDialogOpen = onOpenChange ?? setInternalOpen;
+  const [title, setTitle] = useState("");
+  const [startsAt, setStartsAt] = useState(() => toLocalInputValue(new Date()));
+  const [endsAt, setEndsAt] = useState(() =>
+    toLocalInputValue(new Date(Date.now() + 3600000))
+  );
   const utils = trpc.useUtils();
-  const [editingInteractionId, setEditingInteractionId] = useState<number | null>(null);
-  const [interactionDraft, setInteractionDraft] = useState("");
-  const updateInteraction = trpc.clients.updateInteraction.useMutation({ onSuccess: async () => { setEditingInteractionId(null); await Promise.all([utils.clients.detail.invalidate({ clientId: selectedId ?? 0 }), utils.clients.audit.invalidate({ clientId: selectedId ?? 0 })]); toast.success("Interaction mise à jour."); }, onError: (error) => toast.error(error.message || "Impossible de modifier cette interaction.") });
-  const deleteInteraction = trpc.clients.deleteInteraction.useMutation({ onSuccess: async () => { await Promise.all([utils.clients.detail.invalidate({ clientId: selectedId ?? 0 }), utils.clients.audit.invalidate({ clientId: selectedId ?? 0 })]); toast.success("Interaction supprimée."); }, onError: (error) => toast.error(error.message || "Impossible de supprimer cette interaction.") });
-  const updateClient = trpc.clients.update.useMutation({ onSuccess: async () => { await Promise.all([utils.clients.list.invalidate(), utils.clients.detail.invalidate({ clientId: selectedId ?? 0 })]); toast.success("Client mis à jour."); }, onError: (error) => toast.error(error.message || "Impossible de modifier le client.") });
-  const deleteClient = trpc.clients.delete.useMutation({ onSuccess: async () => { setSelectedId(null); await utils.clients.list.invalidate(); toast.success("Client supprimé."); }, onError: (error) => toast.error(error.message || "Impossible de supprimer le client.") });
-  return <><PageIntro action={t("newClient")} icon={Users} onAction={() => document.querySelector<HTMLButtonElement>("#new-client-trigger button")?.click()} /><span id="new-client-trigger" className="sr-only"><ClientCreateDialog /></span><div className="grid gap-6 xl:grid-cols-[1.05fr_0.95fr]"><Card className="border-border/70"><CardContent className="p-0"><div className="flex flex-col gap-3 border-b border-border/60 p-4 sm:flex-row sm:items-center"><div className="relative flex-1"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground/75" /><Input aria-label={t("realTimeSearch")} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder={t("searchClient")} className="pl-9" /></div><div className="flex flex-wrap items-center gap-2"><select aria-label={t("filterClients")} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as typeof statusFilter); setPage(1); }} className="h-10 rounded-md border border-border bg-card px-3 text-sm text-foreground"><option value="all">{t("allStatuses")}</option><option value="active">{t("activeStatus")}</option><option value="lead">{t("leadStatus")}</option><option value="inactive">{t("inactiveStatus")}</option></select><select aria-label={t("emailFilter")} value={hasEmail} onChange={(e) => { setHasEmail(e.target.value as typeof hasEmail); setPage(1); }} className="h-10 rounded-md border border-border bg-card px-3 text-sm text-foreground"><option value="all">{t("emailFilter")} — {t("allStatuses")}</option><option value="yes">{t("emailFilter")}</option><option value="no">{t("emailMissing")}</option></select><select aria-label={t("aiCategoryFilter")} value={aiCategory} onChange={(e) => { setAiCategory(e.target.value); setPage(1); }} className="h-10 rounded-md border border-border bg-card px-3 text-sm text-foreground"><option value="all">{t("allCategories")}</option><option value="invoice">Invoice</option><option value="quote">Quote</option><option value="payment">Payment</option><option value="legal">Legal</option><option value="other">Other</option></select><select aria-label={t("sortClients")} value={sortBy} onChange={(e) => { setSortBy(e.target.value as typeof sortBy); setPage(1); }} className="h-10 rounded-md border border-border bg-card px-3 text-sm text-foreground"><option value="updatedAt">{t("sortRecent")}</option><option value="name">{t("sortName")}</option></select><SavedClientFilters filters={{ query: query.trim() || undefined, status: statusFilter === "all" ? undefined : statusFilter, hasEmail: hasEmail === "all" ? undefined : hasEmail === "yes", sortBy, aiCategory: aiCategory === "all" ? undefined : aiCategory }} onApply={(next) => { setSearchInput(next.query ?? ""); setQuery(next.query ?? ""); setStatusFilter(next.status ?? "all"); setHasEmail(next.hasEmail === undefined ? "all" : next.hasEmail ? "yes" : "no"); setSortBy(next.sortBy ?? "updatedAt"); setAiCategory(next.aiCategory ?? "all"); setPage(1); }} /><ClientExportActions rows={exportRows} filterSummary={filterSummary} /><Button variant="ghost" size="sm" onClick={() => { setSearchInput(""); setQuery(""); setStatusFilter("all"); setHasEmail("all"); setAiCategory("all"); setSortBy("updatedAt"); setPage(1); }}><SlidersHorizontal className="mr-1 size-4" />{t("clearFilters")}</Button></div></div><div className="divide-y divide-slate-100">{clientsQuery.isLoading ? <p className="p-6 text-sm text-muted-foreground">Chargement des clients…</p> : clientsQuery.isError ? <p className="p-6 text-sm text-red-600">Impossible de charger les clients.</p> : filtered.length === 0 ? <p className="p-6 text-sm text-muted-foreground">{t("noClientResults")}</p> : filtered.map((client) => <button type="button" key={client.id} onClick={() => setSelectedId(client.id)} className={`flex w-full flex-col gap-4 p-4 text-left transition-colors hover:bg-slate-50/70 sm:flex-row sm:items-center ${selectedId === client.id ? "bg-teal-50/60" : ""}`}><div className="flex min-w-0 flex-1 items-center gap-3"><div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-teal-50 text-sm font-semibold text-teal-700">{client.initials}</div><div className="min-w-0"><p className="truncate text-sm font-semibold text-foreground">{client.name}</p><p className="truncate text-xs text-muted-foreground">{client.contact} · {client.email || "Email non renseigné"}</p><div className="mt-1 flex flex-wrap gap-1">{client.aiCategories.map((category) => <span key={category} className="rounded-full bg-teal-100 px-1.5 py-0.5 text-[10px] font-medium text-teal-800">{category}</span>)}</div></div></div><div className="flex items-center gap-6 text-sm"><div><p className="text-xs text-muted-foreground/75">Valeur cumulée</p><p className="font-semibold text-foreground">{client.value}</p></div><StatusBadge tone={client.status === "Actif" ? "success" : client.status === "Prospect" ? "info" : "neutral"}>{client.status}</StatusBadge><ChevronRight className="size-4 text-muted-foreground/75" /></div></button>)}</div><div className="flex items-center justify-between border-t border-border/60 px-4 py-3" aria-label="Pagination des clients"><p className="text-xs text-muted-foreground">{clientsQuery.data?.total ?? 0} client(s)</p><div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page === 1 || clientsQuery.isLoading}>Précédent</Button><span className="self-center text-xs text-muted-foreground">Page {page}</span><Button size="sm" variant="outline" onClick={() => setPage((current) => current + 1)} disabled={!clientsQuery.data || page * 20 >= clientsQuery.data.total || clientsQuery.isLoading}>Suivant</Button></div></div></CardContent></Card><Card className="border-border/70"><CardHeader><CardTitle className="text-base">{t("clientFile")}</CardTitle><p className="mt-1 text-xs text-muted-foreground">{t("clientProfileLinks")}</p></CardHeader><CardContent>{selectedId === null ? <div className="flex min-h-64 items-center justify-center rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">{t("selectClient")}</div> : detailQuery.isLoading ? <p className="p-4 text-sm text-muted-foreground">Chargement de la fiche…</p> : detailQuery.isError || !detail ? <p className="p-4 text-sm text-red-600">La fiche client est indisponible.</p> : <div className="space-y-6"><div className="flex items-start gap-3"><div className="flex size-12 items-center justify-center rounded-2xl bg-teal-50 font-semibold text-teal-700">{detail.client.name.slice(0, 2).toUpperCase()}</div><div><h3 className="font-semibold text-foreground">{detail.client.name}</h3><p className="text-sm text-muted-foreground">{detail.client.company || "Entreprise non renseignée"}</p><p className="mt-1 text-xs text-muted-foreground/75">{detail.client.email || "Email non renseigné"} · {detail.client.phone || "Téléphone non renseigné"}</p><div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => { const nextName = window.prompt("Nom du client", detail.client.name); if (nextName?.trim() && nextName.trim() !== detail.client.name) updateClient.mutate({ id: detail.client.id, name: nextName.trim() }); }}><Pencil className="mr-1 size-3" />Modifier</Button><Button size="sm" variant="ghost" className="text-red-600" disabled={deleteClient.isPending} onClick={() => { if (window.confirm("Supprimer ce client et ses données liées ?")) deleteClient.mutate({ id: detail.client.id }); }}><Trash2 className="mr-1 size-3" />Supprimer</Button></div></div></div><div><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground/75">Notes</p><p className="rounded-xl bg-slate-50 p-3 text-sm text-muted-foreground">{detail.client.notes || "Aucune note enregistrée."}</p></div><div><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground/75">Historique des interactions</p>{detail.interactions.length === 0 ? <p className="text-sm text-muted-foreground">Aucune interaction enregistrée.</p> : <div className="space-y-3">{detail.interactions.map((interaction) => <div key={interaction.id} className="flex gap-3 border-l-2 border-teal-200 pl-3"><div className="min-w-0 flex-1">{editingInteractionId === interaction.id ? <div className="space-y-2"><Textarea value={interactionDraft} onChange={(event) => setInteractionDraft(event.target.value)} aria-label="Modifier l’interaction" /><div className="flex gap-2"><Button size="sm" disabled={updateInteraction.isPending || interactionDraft.trim().length < 2} onClick={() => updateInteraction.mutate({ id: interaction.id, summary: interactionDraft.trim() })}>Enregistrer</Button><Button size="sm" variant="ghost" onClick={() => setEditingInteractionId(null)}>Annuler</Button></div></div> : <><p className="text-sm font-medium text-foreground">{interaction.summary}</p><p className="mt-1 text-xs text-muted-foreground">{interaction.type} · {new Date(interaction.happenedAt).toLocaleString("fr-FR")}</p><div className="mt-2 flex gap-2"><Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => { setEditingInteractionId(interaction.id); setInteractionDraft(interaction.summary); }}><Pencil className="mr-1 size-3" />Modifier</Button><Button size="sm" variant="ghost" className="h-7 text-xs text-red-600 hover:text-red-700" disabled={deleteInteraction.isPending} onClick={() => { if (window.confirm("Supprimer cette interaction ?")) deleteInteraction.mutate({ id: interaction.id }); }}><Trash2 className="mr-1 size-3" />Supprimer</Button></div></>}</div></div>)}</div>}</div><div><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground/75">Journal d’audit</p>{auditQuery.isLoading ? <p className="text-sm text-muted-foreground">Chargement du journal…</p> : auditQuery.isError ? <p className="text-sm text-red-600">Impossible de charger le journal d’audit.</p> : !auditQuery.data?.length ? <p className="text-sm text-muted-foreground">Aucune modification enregistrée.</p> : <div className="max-h-48 space-y-2 overflow-y-auto rounded-xl border border-border/60 bg-muted/50 p-3">{auditQuery.data.map((entry) => <div key={entry.id} className="flex items-start justify-between gap-3 text-xs"><div><p className="font-medium text-foreground">{entry.action}</p><p className="mt-0.5 text-muted-foreground">{entry.details}</p></div><time className="shrink-0 text-muted-foreground/75">{new Date(entry.createdAt).toLocaleString("fr-FR")}</time></div>)}</div>}</div><div><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground/75">Devis & factures</p>{detail.documents.length === 0 ? <p className="text-sm text-muted-foreground">Aucun devis ou facture lié.</p> : <div className="space-y-2">{detail.documents.map((document) => <div key={document.id} className="flex items-center justify-between rounded-lg border border-border/60 p-3"><div><p className="text-sm font-medium text-foreground">{document.title}</p><p className="text-xs text-muted-foreground">{document.number} · {document.kind === "quote" ? "Devis" : "Facture"}</p></div><div className="text-right"><p className="text-sm font-semibold text-foreground">{Number(document.amount).toLocaleString("fr-FR")} €</p><StatusBadge tone={document.status === "paid" ? "success" : document.status === "overdue" ? "danger" : "info"}>{document.status}</StatusBadge></div></div>)}</div>}</div></div>}</CardContent></Card></div></>;
+  const createAppointment = trpc.appointments.create.useMutation({
+    onSuccess: async () => {
+      setDialogOpen(false);
+      setTitle("");
+      await utils.appointments.list.invalidate();
+      toast.success(t("appointmentCreated"));
+    },
+    onError: error => toast.error(error.message || t("appointmentCreateError")),
+  });
+  const valid =
+    title.trim().length >= 2 &&
+    Boolean(startsAt) &&
+    Boolean(endsAt) &&
+    new Date(endsAt) > new Date(startsAt);
+  return (
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t("newAppointment")}</DialogTitle>
+          <DialogDescription>{t("appointmentsDescription")}</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-3">
+          <label className="grid gap-1 text-sm font-medium text-foreground">
+            {t("appointmentTitleLabel")}
+            <Input
+              value={title}
+              onChange={event => setTitle(event.target.value)}
+              maxLength={180}
+            />
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-sm font-medium text-foreground">
+              {t("appointmentStartLabel")}
+              <Input
+                type="datetime-local"
+                value={startsAt}
+                onChange={event => setStartsAt(event.target.value)}
+              />
+            </label>
+            <label className="grid gap-1 text-sm font-medium text-foreground">
+              {t("appointmentEndLabel")}
+              <Input
+                type="datetime-local"
+                value={endsAt}
+                onChange={event => setEndsAt(event.target.value)}
+              />
+            </label>
+          </div>
+          {startsAt && endsAt && new Date(endsAt) <= new Date(startsAt) && (
+            <p className="text-xs text-red-600" role="alert">
+              {t("endDateAfterStart")}
+            </p>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setDialogOpen(false)}>
+            {t("cancel")}
+          </Button>
+          <Button
+            disabled={!valid || createAppointment.isPending}
+            onClick={() =>
+              createAppointment.mutate({
+                title: title.trim(),
+                startsAt: new Date(startsAt),
+                endsAt: new Date(endsAt),
+              })
+            }
+          >
+            {createAppointment.isPending
+              ? t("creatingAppointment")
+              : t("createAppointment")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
-function AppointmentsPage() { return <><PageIntro action="Nouveau rendez-vous" icon={CalendarDays} /><div className="grid gap-6 xl:grid-cols-[1.3fr_0.7fr]"><Card className="border-border/70"><CardHeader><div className="flex items-center justify-between"><div><CardTitle className="text-base">Juin 2026</CardTitle><p className="mt-1 text-xs text-muted-foreground">Votre planning de la semaine</p></div><div className="flex gap-2"><Button variant="outline" size="sm" disabled>Aujourd’hui</Button><Button variant="outline" size="icon" aria-label="Jour précédent" disabled>‹</Button><Button variant="outline" size="icon" aria-label="Jour suivant" disabled>›</Button></div></div></CardHeader><CardContent><div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground/75">{["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((day) => <span key={day} className="pb-3 font-medium">{day}</span>)}{Array.from({ length: 35 }, (_, i) => <div key={i} className={`min-h-16 rounded-lg border p-2 text-left ${i === 23 ? "border-teal-300 bg-teal-50" : "border-border/60"}`}><span className={`text-xs ${i === 23 ? "font-bold text-teal-700" : "text-muted-foreground"}`}>{i < 3 ? "" : (i - 2)}</span>{i === 23 && <div className="mt-2 rounded bg-teal-700 px-1 py-0.5 text-[10px] font-medium text-white">3 RDV</div>}</div>)}</div></CardContent></Card><Card className="border-border/70"><CardHeader><CardTitle className="text-base">Aujourd’hui</CardTitle><p className="mt-1 text-xs text-muted-foreground">Mercredi 24 juin</p></CardHeader><CardContent className="space-y-1">{appointments.map((item) => <div key={item.time} className="flex gap-3 border-b border-border/60 py-3 last:border-0"><span className="pt-1 text-xs font-semibold text-muted-foreground">{item.time}</span><div className={`mt-1 h-8 w-1 rounded-full ${item.color}`} /><div className="flex-1"><p className="text-sm font-medium text-foreground">{item.title}</p><p className="mt-1 text-xs text-muted-foreground">{item.meta}</p><div className="mt-2 flex gap-2"><Button variant="outline" size="sm" className="h-7 text-xs" disabled>Modifier</Button><Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground" disabled>Annuler</Button></div></div></div>)}</CardContent></Card></div></>;
+function AppointmentsPage() {
+  const { t, locale } = useLanguage();
+  const localeTag = toBcp47(locale);
+  const [monthCursor, setMonthCursor] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [confirmState, setConfirmState] = useState<ConfirmState>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const utils = trpc.useUtils();
+  const appointmentsQuery = trpc.appointments.list.useQuery();
+  const cancelAppointment = trpc.appointments.cancel.useMutation({
+    onSuccess: async () => {
+      await utils.appointments.list.invalidate();
+      toast.success(t("appointmentCancelled"));
+    },
+    onError: error => toast.error(error.message || t("appointmentCancelError")),
+  });
+  const runConfirm = () => {
+    if (confirmState?.kind === "appointment")
+      cancelAppointment.mutate({ id: confirmState.id });
+    setConfirmState(null);
+  };
+  const rows = appointmentsQuery.data ?? [];
+  const byDay: Array<{
+    day: number;
+    items: Array<{
+      id: number;
+      title: string;
+      time: string;
+      status: AppointmentStatus;
+    }>;
+  }> = [];
+  for (let index = 0; index < rows.length; index += 1) {
+    const start = new Date(rows[index].startsAt);
+    if (
+      start.getFullYear() !== monthCursor.getFullYear() ||
+      start.getMonth() !== monthCursor.getMonth()
+    )
+      continue;
+    const day = start.getDate();
+    let bucket = byDay.find(entry => entry.day === day);
+    if (!bucket) {
+      bucket = { day, items: [] };
+      byDay.push(bucket);
+    }
+    bucket.items.push({
+      id: rows[index].id,
+      title: rows[index].title,
+      time: start.toLocaleTimeString(localeTag, {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      status: rows[index].status as AppointmentStatus,
+    });
+  }
+  const firstWeekday = new Date(
+    monthCursor.getFullYear(),
+    monthCursor.getMonth(),
+    1
+  ).getDay();
+  const firstCellOffset = (firstWeekday + 6) % 7;
+  const daysInMonth = new Date(
+    monthCursor.getFullYear(),
+    monthCursor.getMonth() + 1,
+    0
+  ).getDate();
+  const cellCount = Math.ceil((firstCellOffset + daysInMonth) / 7) * 7;
+  const weekdayLabels: string[] = [];
+  for (let index = 0; index < 7; index += 1) {
+    weekdayLabels.push(
+      new Intl.DateTimeFormat(localeTag, { weekday: "narrow" }).format(
+        new Date(2024, 0, index + 1)
+      )
+    );
+  }
+  const monthTitle = new Intl.DateTimeFormat(localeTag, {
+    month: "long",
+    year: "numeric",
+  }).format(monthCursor);
+  const today = new Date();
+  const isCurrentMonth =
+    today.getFullYear() === monthCursor.getFullYear() &&
+    today.getMonth() === monthCursor.getMonth();
+  const selection =
+    selectedDay === null
+      ? null
+      : (byDay.find(entry => entry.day === selectedDay) ?? {
+          day: selectedDay,
+          items: [],
+        });
+  return (
+    <>
+      <PageIntro
+        action={t("newAppointment")}
+        icon={CalendarDays}
+        onAction={() => setCreateOpen(true)}
+      />
+      <AppointmentCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <div className="grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">
+        <Card className="border-border/70">
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <CardTitle className="text-base">{monthTitle}</CardTitle>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {t("appointmentsMonthDescription")}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setMonthCursor(
+                      new Date(
+                        monthCursor.getFullYear(),
+                        monthCursor.getMonth(),
+                        1
+                      )
+                    );
+                    setSelectedDay(null);
+                  }}
+                  disabled={isCurrentMonth}
+                >
+                  {t("appointmentsToday")}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("previousMonth")}
+                  onClick={() => {
+                    setMonthCursor(
+                      new Date(
+                        monthCursor.getFullYear(),
+                        monthCursor.getMonth() - 1,
+                        1
+                      )
+                    );
+                    setSelectedDay(null);
+                  }}
+                >
+                  ‹
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label={t("nextMonth")}
+                  onClick={() => {
+                    setMonthCursor(
+                      new Date(
+                        monthCursor.getFullYear(),
+                        monthCursor.getMonth() + 1,
+                        1
+                      )
+                    );
+                    setSelectedDay(null);
+                  }}
+                >
+                  ›
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {appointmentsQuery.isLoading ? (
+              <p className="p-4 text-sm text-muted-foreground">
+                {t("loadingAppointments")}
+              </p>
+            ) : appointmentsQuery.isError ? (
+              <p className="p-4 text-sm text-red-600">
+                {t("appointmentsLoadError")}
+              </p>
+            ) : (
+              <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground/75">
+                {weekdayLabels.map((label, index) => (
+                  <span key={`${label}-${index}`} className="pb-3 font-medium">
+                    {label}
+                  </span>
+                ))}
+                {Array.from({ length: cellCount }, (_, index) => {
+                  const day = index - firstCellOffset + 1;
+                  if (day < 1 || day > daysInMonth) return <div key={index} />;
+                  const count =
+                    byDay.find(entry => entry.day === day)?.items.length ?? 0;
+                  const isToday = isCurrentMonth && today.getDate() === day;
+                  const isSelected = selectedDay === day;
+                  return (
+                    <button
+                      key={index}
+                      type="button"
+                      onClick={() => setSelectedDay(day)}
+                      aria-pressed={isSelected}
+                      className={`min-h-16 rounded-lg border p-2 text-start transition ${isSelected ? "border-teal-300 bg-teal-50" : "border-border/60 hover:border-teal-200"}`}
+                    >
+                      <span
+                        className={`text-xs ${isToday ? "font-bold text-teal-700" : "text-muted-foreground"}`}
+                      >
+                        {day}
+                      </span>
+                      {count > 0 && (
+                        <div className="mt-2 rounded bg-teal-700 px-1 py-0.5 text-[10px] font-medium text-white">
+                          {count}
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        <Card className="border-border/70">
+          <CardHeader>
+            <CardTitle className="text-base">
+              {selection
+                ? `${new Intl.DateTimeFormat(localeTag, { weekday: "long", day: "numeric", month: "long" }).format(new Date(monthCursor.getFullYear(), monthCursor.getMonth(), selection.day))}`
+                : t("appointmentsToday")}
+            </CardTitle>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("appointmentsWeekPlanning")}
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-1">
+            {appointmentsQuery.isLoading ? (
+              <p className="py-3 text-sm text-muted-foreground">
+                {t("loadingAppointments")}
+              </p>
+            ) : appointmentsQuery.isError ? (
+              <p className="py-3 text-sm text-red-600">
+                {t("appointmentsLoadError")}
+              </p>
+            ) : !selection || selection.items.length === 0 ? (
+              <p className="py-3 text-sm text-muted-foreground">
+                {t("noAppointmentsDay")}
+              </p>
+            ) : (
+              selection.items.map(item => (
+                <div
+                  key={item.id}
+                  className="flex gap-3 border-b border-border/60 py-3 last:border-0"
+                >
+                  <span className="pt-1 text-xs font-semibold text-muted-foreground">
+                    {item.time}
+                  </span>
+                  <div className="mt-1 h-8 w-1 rounded-full bg-teal-600" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-foreground">
+                      {item.title}
+                    </p>
+                    <div className="mt-1">
+                      <StatusBadge tone={appointmentStatusTone[item.status]}>
+                        {t(appointmentStatusKey[item.status])}
+                      </StatusBadge>
+                    </div>
+                    <div className="mt-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-xs text-red-600"
+                        disabled={
+                          cancelAppointment.isPending ||
+                          item.status !== "scheduled"
+                        }
+                        onClick={() =>
+                          setConfirmState({
+                            kind: "appointment",
+                            id: item.id,
+                            title: item.title,
+                          })
+                        }
+                      >
+                        {t("cancel")}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      </div>
+      <AlertDialog
+        open={confirmState?.kind === "appointment"}
+        onOpenChange={open => !open && setConfirmState(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t("cancelAppointmentConfirmTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmState?.kind === "appointment"
+                ? t("cancelAppointmentConfirmDescription").replace(
+                    "{title}",
+                    confirmState.title
+                  )
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={runConfirm}
+              className="bg-slate-900 text-white hover:bg-slate-700"
+            >
+              {t("confirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
 }
 
-function DocumentEditDialog({ document }: { document: { id: number; number: string; title: string; description?: string | null; amount: number | string; status: "draft" | "sent" | "paid" | "overdue"; dueDate?: Date | string | null } }) {
+function DocumentEditDialog({
+  document,
+}: {
+  document: {
+    id: number;
+    number: string;
+    title: string;
+    description?: string | null;
+    amount: number | string;
+    status: "draft" | "sent" | "paid" | "overdue";
+    dueDate?: Date | string | null;
+  };
+}) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(document.title);
   const [description, setDescription] = useState(document.description ?? "");
   const [amount, setAmount] = useState(String(document.amount));
   const [status, setStatus] = useState(document.status);
-  const [dueDate, setDueDate] = useState(document.dueDate ? new Date(document.dueDate).toISOString().slice(0, 10) : "");
+  const [dueDate, setDueDate] = useState(
+    document.dueDate
+      ? new Date(document.dueDate).toISOString().slice(0, 10)
+      : ""
+  );
   const utils = trpc.useUtils();
-  const update = trpc.documents.update.useMutation({ onSuccess: async () => { setOpen(false); await utils.documents.list.invalidate(); toast.success(t("documentUpdated")); }, onError: (error) => toast.error(error.message || t("documentUpdateError")) });
-  const valid = title.trim().length > 0 && /^\\d+(\\.\\d{1,2})?$/.test(amount);
-  return <><Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setOpen(true)} aria-label={`Modifier ${document.number}`}><Pencil className="size-3" /></Button><Dialog open={open} onOpenChange={setOpen}><DialogContent aria-describedby={`edit-document-description-${document.id}`}><DialogHeader><DialogTitle>{t("documentEditTitle")} {document.number}</DialogTitle><DialogDescription id={`edit-document-description-${document.id}`}>{t("documentEditDescription")}</DialogDescription></DialogHeader><div className="grid gap-3"><label className="grid gap-1 text-sm font-medium text-foreground">{t("titleLabel")}<Input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={180} /></label><label className="grid gap-1 text-sm font-medium text-foreground">{t("descriptionLabel")}<Textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={10000} rows={5} placeholder={t("descriptionPlaceholder")} /></label><div className="grid gap-3 sm:grid-cols-3"><label className="grid gap-1 text-sm font-medium text-foreground">{t("amountLabel")}<Input inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} /></label><label className="grid gap-1 text-sm font-medium text-foreground">{t("dueDateLabel")}<Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} /></label><label className="grid gap-1 text-sm font-medium text-foreground">{t("statusLabel")}<select value={status} onChange={(event) => setStatus(event.target.value as typeof status)} className="h-10 rounded-md border border-border bg-card px-3 text-sm"><option value="draft">{t("draftStatus")}</option><option value="sent">{t("sentStatus")}</option><option value="paid">{t("paidStatus")}</option><option value="overdue">{t("overdueStatus")}</option></select></label></div></div><DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>{t("cancel")}</Button><Button disabled={update.isPending || !valid} onClick={() => update.mutate({ id: document.id, title: title.trim(), description: description.trim() || undefined, amount, status, dueDate: dueDate ? new Date(`${dueDate}T00:00:00`) : null })}>{update.isPending ? t("saving") : t("save")}</Button></DialogFooter></DialogContent></Dialog></>;
+  const update = trpc.documents.update.useMutation({
+    onSuccess: async () => {
+      setOpen(false);
+      await utils.documents.list.invalidate();
+      toast.success(t("documentUpdated"));
+    },
+    onError: error => toast.error(error.message || t("documentUpdateError")),
+  });
+  const valid = title.trim().length > 0 && /^\d+(\.\d{1,2})?$/.test(amount);
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="ghost"
+        className="h-7 px-2 text-xs"
+        onClick={() => setOpen(true)}
+        aria-label={`${t("edit")} ${document.number}`}
+      >
+        <Pencil className="size-3" />
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          aria-describedby={`edit-document-description-${document.id}`}
+        >
+          <DialogHeader>
+            <DialogTitle>
+              {t("documentEditTitle")} {document.number}
+            </DialogTitle>
+            <DialogDescription id={`edit-document-description-${document.id}`}>
+              {t("documentEditDescription")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <label className="grid gap-1 text-sm font-medium text-foreground">
+              {t("titleLabel")}
+              <Input
+                value={title}
+                onChange={event => setTitle(event.target.value)}
+                maxLength={180}
+              />
+            </label>
+            <label className="grid gap-1 text-sm font-medium text-foreground">
+              {t("descriptionLabel")}
+              <Textarea
+                value={description}
+                onChange={event => setDescription(event.target.value)}
+                maxLength={10000}
+                rows={5}
+                placeholder={t("descriptionPlaceholder")}
+              />
+            </label>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className="grid gap-1 text-sm font-medium text-foreground">
+                {t("amountLabel")}
+                <Input
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={event => setAmount(event.target.value)}
+                />
+              </label>
+              <label className="grid gap-1 text-sm font-medium text-foreground">
+                {t("dueDateLabel")}
+                <Input
+                  type="date"
+                  value={dueDate}
+                  onChange={event => setDueDate(event.target.value)}
+                />
+              </label>
+              <label className="grid gap-1 text-sm font-medium text-foreground">
+                {t("statusLabel")}
+                <select
+                  value={status}
+                  onChange={event =>
+                    setStatus(event.target.value as typeof status)
+                  }
+                  className="h-10 rounded-md border border-border bg-card px-3 text-sm"
+                >
+                  <option value="draft">{t("draftStatus")}</option>
+                  <option value="sent">{t("sentStatus")}</option>
+                  <option value="paid">{t("paidStatus")}</option>
+                  <option value="overdue">{t("overdueStatus")}</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              {t("cancel")}
+            </Button>
+            <Button
+              disabled={update.isPending || !valid}
+              onClick={() =>
+                update.mutate({
+                  id: document.id,
+                  title: title.trim(),
+                  description: description.trim() || undefined,
+                  amount,
+                  status,
+                  dueDate: dueDate ? new Date(`${dueDate}T00:00:00`) : null,
+                })
+              }
+            >
+              {update.isPending ? t("saving") : t("save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
 }
 
-function DocumentAnalysisPanel({ documentId, title, number, description, amount, dueDate }: { documentId: number; title: string; number: string; description?: string | null; amount: string; dueDate?: Date | string | null }) {
-  const { t } = useLanguage();
+function DocumentAnalysisPanel({
+  documentId,
+  title,
+  number,
+  description,
+  amount,
+  dueDate,
+}: {
+  documentId: number;
+  title: string;
+  number: string;
+  description?: string | null;
+  amount: string;
+  dueDate?: Date | string | null;
+}) {
+  const { t, locale } = useLanguage();
+  const localeTag = toBcp47(locale);
   const [open, setOpen] = useState(false);
-  const analysis = trpc.documents.analyze.useMutation({ onSuccess: () => toast.success(t("analysisComplete")), onError: (error) => toast.error(error.message || t("analysisFailed")) });
-  const saveAnalysis = trpc.documents.saveAnalysis.useMutation({ onSuccess: () => { setEditingAnalysis(false); toast.success(t("analysisSaved")); }, onError: (error) => toast.error(error.message || t("analysisError")) });
+  const analysis = trpc.documents.analyze.useMutation({
+    onSuccess: () => toast.success(t("analysisComplete")),
+    onError: error => toast.error(error.message || t("analysisFailed")),
+  });
+  const saveAnalysis = trpc.documents.saveAnalysis.useMutation({
+    onSuccess: () => {
+      setEditingAnalysis(false);
+      toast.success(t("analysisSaved"));
+    },
+    onError: error => toast.error(error.message || t("analysisError")),
+  });
   const result = analysis.data?.analysis;
   const [editingAnalysis, setEditingAnalysis] = useState(false);
   const [draftTitle, setDraftTitle] = useState("");
@@ -293,24 +2298,1220 @@ function DocumentAnalysisPanel({ documentId, title, number, description, amount,
   const [draftAmount, setDraftAmount] = useState("");
   const [draftDueDate, setDraftDueDate] = useState("");
   const [progress, setProgress] = useState(0);
-  useEffect(() => { if (result) { setDraftTitle(result.title); setDraftReference(result.reference); setDraftSummary(result.summary); setDraftCategories(result.categories.join(", ")); setDraftAmount(result.amount === null ? "" : String(result.amount)); setDraftDueDate(result.dueDate ?? ""); } }, [result]);
-  useEffect(() => { if (!analysis.isPending) return; setProgress(12); const timer = window.setInterval(() => setProgress((value) => value >= 90 ? value : value + (value < 42 ? 15 : value < 72 ? 12 : 6)), 700); return () => window.clearInterval(timer); }, [analysis.isPending]);
-  useEffect(() => { if (analysis.isSuccess) setProgress(100); if (analysis.isError) setProgress(0); }, [analysis.isSuccess, analysis.isError]);
-  const run = () => { setProgress(8); analysis.mutate({ id: documentId }); };
-  const saveDraft = () => { if (!result || !draftTitle.trim() || !draftReference.trim() || !draftSummary.trim()) return; saveAnalysis.mutate({ id: documentId, analysis: { ...result, title: draftTitle.trim(), reference: draftReference.trim(), summary: draftSummary.trim(), categories: draftCategories.split(",").map((item) => item.trim()).filter(Boolean).slice(0, 8), amount: draftAmount.trim() ? Number(draftAmount) : null, dueDate: draftDueDate.trim() || null } }); };
-  return <div className="flex items-center gap-1"><Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setOpen(true)} disabled={analysis.isPending} aria-label={t("previewDocument")}><Sparkles className="mr-1 size-3" />{t("previewDocument")}</Button><Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>{result ? t("analysisTitle") : t("previewTitle")}</DialogTitle><DialogDescription>{result ? t("analysisDescription") : t("previewDescription")}</DialogDescription></DialogHeader>{result ? <div className="space-y-4 text-sm"><div className="grid gap-3 sm:grid-cols-2"><div><p className="text-xs text-muted-foreground/75">{t("analysisType")}</p><p className="font-medium text-foreground">{result.documentType}</p></div><div><p className="text-xs text-muted-foreground/75">{t("analysisReference")}</p><p className="font-medium text-foreground">{result.reference}</p></div><div><p className="text-xs text-muted-foreground/75">{t("analysisAmount")}</p><p className="font-medium text-foreground">{result.amount === null ? "—" : `${result.amount.toLocaleString("fr-FR")} ${result.currency}`}</p></div><div><p className="text-xs text-muted-foreground/75">{t("analysisDueDate")}</p><p className="font-medium text-foreground">{result.dueDate || "—"}</p></div></div><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-muted-foreground/75">{t("analysisSummary")}</p>{editingAnalysis ? <Textarea value={draftSummary} onChange={(event) => setDraftSummary(event.target.value)} aria-label={t("analysisSummary")} rows={4} /> : <p className="mt-1 text-foreground">{result.summary}</p>}</div><div><p className="mb-2 text-xs text-muted-foreground/75">{t("aiCategoryFilter")}</p><div className="flex flex-wrap gap-2">{result.categories.map((category) => <span key={category} className="rounded-full bg-teal-100 px-2.5 py-1 text-xs font-medium text-teal-800">{category}</span>)}</div></div>{editingAnalysis && <div className="grid gap-3 rounded-xl border border-teal-100 bg-teal-50/50 p-3 sm:grid-cols-2"><label className="grid gap-1 text-xs font-medium text-foreground">{t("titleLabel")}<Input value={draftTitle} onChange={(event) => setDraftTitle(event.target.value)} /></label><label className="grid gap-1 text-xs font-medium text-foreground">{t("analysisReference")}<Input value={draftReference} onChange={(event) => setDraftReference(event.target.value)} /></label><label className="grid gap-1 text-xs font-medium text-foreground">{t("analysisAmount")}<Input inputMode="decimal" value={draftAmount} onChange={(event) => setDraftAmount(event.target.value)} /></label><label className="grid gap-1 text-xs font-medium text-foreground">{t("analysisDueDate")}<Input value={draftDueDate} onChange={(event) => setDraftDueDate(event.target.value)} placeholder="YYYY-MM-DD" /></label><label className="grid gap-1 text-xs font-medium text-foreground sm:col-span-2">{t("aiCategoryFilter")}<Input value={draftCategories} onChange={(event) => setDraftCategories(event.target.value)} placeholder="invoice, payment" /></label></div>}<p className="text-xs text-muted-foreground">{t("analysisConfidence")}: {Math.round(result.confidence * 100)}%</p><DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>{t("close")}</Button>{editingAnalysis ? <><Button variant="outline" onClick={() => setEditingAnalysis(false)}>{t("cancel")}</Button><Button onClick={saveDraft} disabled={saveAnalysis.isPending || !draftTitle.trim() || !draftReference.trim() || !draftSummary.trim()}>{saveAnalysis.isPending ? t("saving") : t("saveAnalysis")}</Button></> : <><Button variant="outline" onClick={() => setEditingAnalysis(true)}>{t("editAnalysis")}</Button><Button onClick={run} disabled={analysis.isPending}>{t("retryAnalysis")}</Button></>}</DialogFooter></div> : <div className="space-y-4"><div className="rounded-xl border border-border/60 bg-slate-50/70 p-4"><p className="text-base font-semibold text-foreground">{title}</p><p className="mt-1 text-xs text-muted-foreground">{number}</p><div className="mt-4 grid gap-3 sm:grid-cols-2"><div><p className="text-xs text-muted-foreground/75">{t("analysisAmount")}</p><p className="font-medium text-foreground">{amount}</p></div><div><p className="text-xs text-muted-foreground/75">{t("analysisDueDate")}</p><p className="font-medium text-foreground">{dueDate ? new Date(dueDate).toLocaleDateString() : "—"}</p></div></div><div className="mt-4"><p className="text-xs text-muted-foreground/75">{t("analysisSummary")}</p><p className="mt-1 text-sm text-foreground">{description || t("previewContentUnavailable")}</p></div></div>{analysis.isError && <div className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700" role="alert">{analysis.error.message || t("analysisError")}</div>}{analysis.isPending && <div className="space-y-2 rounded-xl border border-teal-100 bg-teal-50/60 p-3" role="status" aria-live="polite"><div className="flex items-center justify-between text-sm text-teal-900"><span className="flex items-center gap-2"><Loader2 className="size-4 animate-spin" />{t("analysisProgress")}</span><span>{progress}%</span></div><div className="h-2 overflow-hidden rounded-full bg-teal-100"><div className="h-full rounded-full bg-teal-600 transition-[width] duration-500" style={{ width: `${progress}%` }} /></div><p className="text-xs text-teal-800">{progress < 35 ? t("analysisStepPreparing") : progress < 65 ? t("analysisStepExtracting") : progress < 95 ? t("analysisStepValidating") : t("analysisStepSaving")}</p></div>}<DialogFooter><Button variant="outline" onClick={() => setOpen(false)}>{t("close")}</Button><Button onClick={run} disabled={analysis.isPending}><Sparkles className="mr-1 size-4" />{analysis.isPending ? t("analyzingDocument") : t("launchAnalysis")}</Button></DialogFooter></div>}</DialogContent></Dialog></div>;
+  useEffect(() => {
+    if (result) {
+      setDraftTitle(result.title);
+      setDraftReference(result.reference);
+      setDraftSummary(result.summary);
+      setDraftCategories(result.categories.join(", "));
+      setDraftAmount(result.amount === null ? "" : String(result.amount));
+      setDraftDueDate(result.dueDate ?? "");
+    }
+  }, [result]);
+  useEffect(() => {
+    if (!analysis.isPending) return;
+    setProgress(12);
+    const timer = window.setInterval(
+      () =>
+        setProgress(value =>
+          value >= 90 ? value : value + (value < 42 ? 15 : value < 72 ? 12 : 6)
+        ),
+      700
+    );
+    return () => window.clearInterval(timer);
+  }, [analysis.isPending]);
+  useEffect(() => {
+    if (analysis.isSuccess) setProgress(100);
+    if (analysis.isError) setProgress(0);
+  }, [analysis.isSuccess, analysis.isError]);
+  const run = () => {
+    setProgress(8);
+    analysis.mutate({ id: documentId });
+  };
+  const saveDraft = () => {
+    if (
+      !result ||
+      !draftTitle.trim() ||
+      !draftReference.trim() ||
+      !draftSummary.trim()
+    )
+      return;
+    saveAnalysis.mutate({
+      id: documentId,
+      analysis: {
+        ...result,
+        title: draftTitle.trim(),
+        reference: draftReference.trim(),
+        summary: draftSummary.trim(),
+        categories: draftCategories
+          .split(",")
+          .map(item => item.trim())
+          .filter(Boolean)
+          .slice(0, 8),
+        amount: draftAmount.trim() ? Number(draftAmount) : null,
+        dueDate: draftDueDate.trim() || null,
+      },
+    });
+  };
+  return (
+    <div className="flex items-center gap-1">
+      <Button
+        size="sm"
+        variant="outline"
+        className="h-7 px-2 text-xs"
+        onClick={() => setOpen(true)}
+        disabled={analysis.isPending}
+        aria-label={t("previewDocument")}
+      >
+        <Sparkles className="ms-1 size-3" />
+        {t("previewDocument")}
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>
+              {result ? t("analysisTitle") : t("previewTitle")}
+            </DialogTitle>
+            <DialogDescription>
+              {result ? t("analysisDescription") : t("previewDescription")}
+            </DialogDescription>
+          </DialogHeader>
+          {result ? (
+            <div className="space-y-4 text-sm">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <p className="text-xs text-muted-foreground/75">
+                    {t("analysisType")}
+                  </p>
+                  <p className="font-medium text-foreground">
+                    {result.documentType}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground/75">
+                    {t("analysisReference")}
+                  </p>
+                  <p className="font-medium text-foreground">
+                    {result.reference}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground/75">
+                    {t("analysisAmount")}
+                  </p>
+                  <p className="font-medium text-foreground">
+                    {result.amount === null
+                      ? "—"
+                      : `${result.amount.toLocaleString(localeTag)} ${result.currency}`}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground/75">
+                    {t("analysisDueDate")}
+                  </p>
+                  <p className="font-medium text-foreground">
+                    {result.dueDate || "—"}
+                  </p>
+                </div>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3">
+                <p className="text-xs text-muted-foreground/75">
+                  {t("analysisSummary")}
+                </p>
+                {editingAnalysis ? (
+                  <Textarea
+                    value={draftSummary}
+                    onChange={event => setDraftSummary(event.target.value)}
+                    aria-label={t("analysisSummary")}
+                    rows={4}
+                  />
+                ) : (
+                  <p className="mt-1 text-foreground">{result.summary}</p>
+                )}
+              </div>
+              <div>
+                <p className="mb-2 text-xs text-muted-foreground/75">
+                  {t("aiCategoryFilter")}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {result.categories.map(category => (
+                    <span
+                      key={category}
+                      className="rounded-full bg-teal-100 px-2.5 py-1 text-xs font-medium text-teal-800"
+                    >
+                      {category}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              {editingAnalysis && (
+                <div className="grid gap-3 rounded-xl border border-teal-100 bg-teal-50/50 p-3 sm:grid-cols-2">
+                  <label className="grid gap-1 text-xs font-medium text-foreground">
+                    {t("titleLabel")}
+                    <Input
+                      value={draftTitle}
+                      onChange={event => setDraftTitle(event.target.value)}
+                    />
+                  </label>
+                  <label className="grid gap-1 text-xs font-medium text-foreground">
+                    {t("analysisReference")}
+                    <Input
+                      value={draftReference}
+                      onChange={event => setDraftReference(event.target.value)}
+                    />
+                  </label>
+                  <label className="grid gap-1 text-xs font-medium text-foreground">
+                    {t("analysisAmount")}
+                    <Input
+                      inputMode="decimal"
+                      value={draftAmount}
+                      onChange={event => setDraftAmount(event.target.value)}
+                    />
+                  </label>
+                  <label className="grid gap-1 text-xs font-medium text-foreground">
+                    {t("analysisDueDate")}
+                    <Input
+                      value={draftDueDate}
+                      onChange={event => setDraftDueDate(event.target.value)}
+                      placeholder="YYYY-MM-DD"
+                    />
+                  </label>
+                  <label className="grid gap-1 text-xs font-medium text-foreground sm:col-span-2">
+                    {t("aiCategoryFilter")}
+                    <Input
+                      value={draftCategories}
+                      onChange={event => setDraftCategories(event.target.value)}
+                      placeholder="invoice, payment"
+                    />
+                  </label>
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {t("analysisConfidence")}: {Math.round(result.confidence * 100)}
+                %
+              </p>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setOpen(false)}>
+                  {t("close")}
+                </Button>
+                {editingAnalysis ? (
+                  <>
+                    <Button
+                      variant="outline"
+                      onClick={() => setEditingAnalysis(false)}
+                    >
+                      {t("cancel")}
+                    </Button>
+                    <Button
+                      onClick={saveDraft}
+                      disabled={
+                        saveAnalysis.isPending ||
+                        !draftTitle.trim() ||
+                        !draftReference.trim() ||
+                        !draftSummary.trim()
+                      }
+                    >
+                      {saveAnalysis.isPending ? t("saving") : t("saveAnalysis")}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      variant="outline"
+                      onClick={() => setEditingAnalysis(true)}
+                    >
+                      {t("editAnalysis")}
+                    </Button>
+                    <Button onClick={run} disabled={analysis.isPending}>
+                      {t("retryAnalysis")}
+                    </Button>
+                  </>
+                )}
+              </DialogFooter>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-border/60 bg-slate-50/70 p-4">
+                <p className="text-base font-semibold text-foreground">
+                  {title}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">{number}</p>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <p className="text-xs text-muted-foreground/75">
+                      {t("analysisAmount")}
+                    </p>
+                    <p className="font-medium text-foreground">{amount}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground/75">
+                      {t("analysisDueDate")}
+                    </p>
+                    <p className="font-medium text-foreground">
+                      {dueDate
+                        ? new Date(dueDate).toLocaleDateString(localeTag)
+                        : "—"}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <p className="text-xs text-muted-foreground/75">
+                    {t("analysisSummary")}
+                  </p>
+                  <p className="mt-1 text-sm text-foreground">
+                    {description || t("previewContentUnavailable")}
+                  </p>
+                </div>
+              </div>
+              {analysis.isError && (
+                <div
+                  className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700"
+                  role="alert"
+                >
+                  {analysis.error.message || t("analysisError")}
+                </div>
+              )}
+              {analysis.isPending && (
+                <div
+                  className="space-y-2 rounded-xl border border-teal-100 bg-teal-50/60 p-3"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <div className="flex items-center justify-between text-sm text-teal-900">
+                    <span className="flex items-center gap-2">
+                      <Loader2 className="size-4 animate-spin" />
+                      {t("analysisProgress")}
+                    </span>
+                    <span>{progress}%</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-teal-100">
+                    <div
+                      className="h-full rounded-full bg-teal-600 transition-[width] duration-500"
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-teal-800">
+                    {progress < 35
+                      ? t("analysisStepPreparing")
+                      : progress < 65
+                        ? t("analysisStepExtracting")
+                        : progress < 95
+                          ? t("analysisStepValidating")
+                          : t("analysisStepSaving")}
+                  </p>
+                </div>
+              )}
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setOpen(false)}>
+                  {t("close")}
+                </Button>
+                <Button onClick={run} disabled={analysis.isPending}>
+                  <Sparkles className="ms-1 size-4" />
+                  {analysis.isPending
+                    ? t("analyzingDocument")
+                    : t("launchAnalysis")}
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
 }
 
 function DocumentsPage() {
-  const { t } = useLanguage(); const [filter, setFilter] = useState("Tous"); const [query, setQuery] = useState(""); const [page, setPage] = useState(1); const utils = trpc.useUtils(); const updateDocument = trpc.documents.update.useMutation({ onSuccess: async () => { await utils.documents.list.invalidate(); toast.success(t("documentUpdated")); }, onError: (error) => toast.error(error.message || t("documentUpdateError")) }); const updateDocumentStatus = trpc.documents.updateStatus.useMutation({ onSuccess: async () => { await utils.documents.list.invalidate(); toast.success("Statut du document mis à jour."); }, onError: (error) => toast.error(error.message || "Impossible de modifier le statut.") }); const deleteDocument = trpc.documents.delete.useMutation({ onSuccess: async () => { await utils.documents.list.invalidate(); toast.success("Document supprimé."); }, onError: (error) => toast.error(error.message || "Impossible de supprimer le document.") }); const documentsQuery = trpc.documents.list.useQuery({ query: query.trim() || undefined, page, pageSize: 20 }); const liveDocuments = documentsQuery.data?.items.map((doc) => ({ id: doc.id, number: doc.number, title: doc.title, description: doc.description, dueDate: doc.dueDate, sourceStatus: doc.status, client: "Client lié", amount: `${Number(doc.amount).toLocaleString("fr-FR")} €`, status: doc.status === "paid" ? "Payée" : doc.status === "overdue" ? "En retard" : doc.status === "sent" ? "Envoyé" : "Brouillon", tone: doc.status === "paid" ? "success" : doc.status === "overdue" ? "danger" : doc.status === "sent" ? "info" : "neutral" })) ?? documents.map((doc) => ({ ...doc, description: null, dueDate: null, sourceStatus: "draft" as const })); const filtered = liveDocuments.filter((doc) => filter === "Tous" || doc.status === filter); return <div className="min-w-0 w-full overflow-x-hidden"><PageIntro action={t("newDocument")} icon={FileText} onAction={() => document.querySelector<HTMLButtonElement>("#new-document-trigger button")?.click()} /><span id="new-document-trigger" className="sr-only"><DocumentCreateDialog /></span><div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><Input aria-label="Rechercher un document" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder={t("searchDocument")} className="sm:max-w-xs" /><div className="flex flex-wrap gap-2">{["Tous", "Brouillon", "Envoyé", "Payée", "En retard"].map((item) => <Button key={item} variant={filter === item ? "default" : "outline"} size="sm" onClick={() => { setFilter(item); setPage(1); }}>{item}</Button>)}</div></div><Card className="border-border/70"><CardContent className="p-0"><div className="hidden grid-cols-[1fr_1fr_auto_auto] gap-4 border-b border-border/60 px-5 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground/75 sm:grid"><span>Document</span><span className="hidden sm:block">Client</span><span>Montant</span><span>Statut</span></div>{documentsQuery.isLoading ? <p className="p-6 text-sm text-muted-foreground">Chargement des documents…</p> : documentsQuery.isError ? <p className="p-6 text-sm text-red-600">Impossible de charger les documents.</p> : filtered.length === 0 ? <p className="p-6 text-sm text-muted-foreground">{t("noDocumentResults")}</p> : filtered.map((doc) => <div key={doc.number} className="flex min-w-0 flex-col gap-3 border-b border-border/60 px-5 py-4 last:border-0 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-center sm:gap-4"><div className="min-w-0"><p className="truncate text-sm font-semibold text-foreground">{doc.title}</p><p className="mt-1 text-xs text-muted-foreground">{doc.number}</p></div><span className="hidden text-sm text-muted-foreground sm:block">{doc.client}</span><span className="text-sm font-semibold text-foreground">{doc.amount}</span><div className="flex min-w-0 flex-wrap items-center justify-end gap-2"><DocumentEditDialog document={{ id: doc.id, number: doc.number, title: doc.title, description: doc.description, amount: doc.amount.replace(/[^0-9,.-]/g, "").replace(",", "."), status: doc.sourceStatus, dueDate: doc.dueDate }} /><DocumentAnalysisPanel documentId={doc.id} title={doc.title} number={doc.number} description={doc.description} amount={doc.amount} dueDate={doc.dueDate} /><Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={updateDocumentStatus.isPending || doc.status === "Payée"} onClick={() => updateDocumentStatus.mutate({ id: doc.id, status: doc.status === "Brouillon" ? "sent" : "paid" })}>Avancer</Button><Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-red-600" onClick={() => { if (window.confirm(`Supprimer ${doc.number} ?`)) deleteDocument.mutate({ id: doc.id }); }} aria-label={`Supprimer ${doc.number}`}><Trash2 className="size-3" /></Button><StatusBadge tone={doc.tone}>{doc.status}</StatusBadge></div></div>)}</CardContent></Card><div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" aria-label="Pagination des documents"><p className="text-xs text-muted-foreground">{documentsQuery.data?.total ?? 0} document(s)</p><div className="flex max-w-full flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page === 1 || documentsQuery.isLoading}>Précédent</Button><span className="self-center text-xs text-muted-foreground">Page {page}</span><Button size="sm" variant="outline" onClick={() => setPage((current) => current + 1)} disabled={!documentsQuery.data || page * 20 >= documentsQuery.data.total || documentsQuery.isLoading}>Suivant</Button></div></div></div>;
+  const { t, locale } = useLanguage();
+  const localeTag = toBcp47(locale);
+  const [filter, setFilter] = useState("all");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [confirmState, setConfirmState] = useState<ConfirmState>(null);
+  const utils = trpc.useUtils();
+  const updateDocumentStatus = trpc.documents.updateStatus.useMutation({
+    onSuccess: async () => {
+      await utils.documents.list.invalidate();
+      toast.success(t("documentStatusUpdated"));
+    },
+    onError: error => toast.error(error.message || t("documentStatusError")),
+  });
+  const deleteDocument = trpc.documents.delete.useMutation({
+    onSuccess: async () => {
+      await utils.documents.list.invalidate();
+      toast.success(t("documentDeleted"));
+    },
+    onError: error => toast.error(error.message || t("documentDeleteError")),
+  });
+  const documentsQuery = trpc.documents.list.useQuery({
+    query: query.trim() || undefined,
+    page,
+    pageSize: 20,
+  });
+  const liveDocuments =
+    documentsQuery.data?.items.map(doc => ({
+      id: doc.id,
+      number: doc.number,
+      title: doc.title,
+      description: doc.description,
+      dueDate: doc.dueDate,
+      sourceStatus: doc.status,
+      client: t("linkedClient"),
+      amount: `${Number(doc.amount).toLocaleString(localeTag)} €`,
+      statusKey: documentStatusKey[doc.status],
+      tone: documentStatusTone[doc.status],
+    })) ?? [];
+  const filtered = liveDocuments.filter(
+    doc => filter === "all" || doc.sourceStatus === filter
+  );
+  const filterOptions = [
+    { value: "all", label: t("allDocuments") },
+    { value: "draft", label: t("draftStatus") },
+    { value: "sent", label: t("sentStatus") },
+    { value: "paid", label: t("paidStatus") },
+    { value: "overdue", label: t("overdueStatus") },
+  ];
+  const runConfirm = () => {
+    if (confirmState?.kind === "document")
+      deleteDocument.mutate({ id: confirmState.id });
+    setConfirmState(null);
+  };
+  return (
+    <div className="w-full min-w-0 overflow-x-hidden">
+      <PageIntro
+        action={t("newDocument")}
+        icon={FileText}
+        onAction={() => setCreateOpen(true)}
+      />
+      <DocumentCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Input
+          aria-label={t("searchDocument")}
+          value={query}
+          onChange={event => {
+            setQuery(event.target.value);
+            setPage(1);
+          }}
+          placeholder={t("realTimeSearch")}
+          className="sm:max-w-xs"
+        />
+        <div className="flex flex-wrap gap-2">
+          {filterOptions.map(option => (
+            <Button
+              key={option.value}
+              variant={filter === option.value ? "default" : "outline"}
+              size="sm"
+              aria-pressed={filter === option.value}
+              onClick={() => {
+                setFilter(option.value);
+                setPage(1);
+              }}
+            >
+              {option.label}
+            </Button>
+          ))}
+        </div>
+      </div>
+      <Card className="border-border/70">
+        <CardContent className="p-0">
+          <div className="hidden grid-cols-[1fr_1fr_auto_auto] gap-4 border-b border-border/60 px-5 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground/75 sm:grid">
+            <span>{t("columnDocument")}</span>
+            <span className="hidden sm:block">{t("columnClient")}</span>
+            <span>{t("columnAmount")}</span>
+            <span>{t("columnStatus")}</span>
+          </div>
+          {documentsQuery.isLoading ? (
+            <p className="p-6 text-sm text-muted-foreground">
+              {t("loadingDocuments")}
+            </p>
+          ) : documentsQuery.isError ? (
+            <p className="p-6 text-sm text-red-600">
+              {t("documentsLoadError")}
+            </p>
+          ) : filtered.length === 0 ? (
+            <p className="p-6 text-sm text-muted-foreground">
+              {t("noDocumentResults")}
+            </p>
+          ) : (
+            filtered.map(doc => (
+              <div
+                key={doc.id}
+                className="flex min-w-0 flex-col gap-3 border-b border-border/60 px-5 py-4 last:border-0 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-center sm:gap-4"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {doc.title}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {doc.number}
+                  </p>
+                </div>
+                <span className="hidden text-sm text-muted-foreground sm:block">
+                  {doc.client}
+                </span>
+                <span className="text-sm font-semibold text-foreground">
+                  {doc.amount}
+                </span>
+                <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+                  <DocumentEditDialog
+                    document={{
+                      id: doc.id,
+                      number: doc.number,
+                      title: doc.title,
+                      description: doc.description,
+                      amount: doc.amount
+                        .replace(/[^0-9,.-]/g, "")
+                        .replace(",", "."),
+                      status: doc.sourceStatus,
+                      dueDate: doc.dueDate,
+                    }}
+                  />
+                  <DocumentAnalysisPanel
+                    documentId={doc.id}
+                    title={doc.title}
+                    number={doc.number}
+                    description={doc.description}
+                    amount={doc.amount}
+                    dueDate={doc.dueDate}
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 px-2 text-xs"
+                    disabled={
+                      updateDocumentStatus.isPending ||
+                      doc.sourceStatus === "paid"
+                    }
+                    onClick={() =>
+                      updateDocumentStatus.mutate({
+                        id: doc.id,
+                        status: doc.sourceStatus === "draft" ? "sent" : "paid",
+                      })
+                    }
+                  >
+                    {t("advance")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 px-2 text-xs text-red-600"
+                    onClick={() =>
+                      setConfirmState({
+                        kind: "document",
+                        id: doc.id,
+                        number: doc.number,
+                      })
+                    }
+                    aria-label={`${t("delete")} ${doc.number}`}
+                  >
+                    <Trash2 className="size-3" />
+                  </Button>
+                  <StatusBadge tone={doc.tone}>{t(doc.statusKey)}</StatusBadge>
+                </div>
+              </div>
+            ))
+          )}
+        </CardContent>
+      </Card>
+      <div
+        className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+        aria-label={t("documentsPagination")}
+      >
+        <p className="text-xs text-muted-foreground">
+          {documentsQuery.data?.total ?? 0} {t("documentsCountUnit")}
+        </p>
+        <div className="flex max-w-full flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setPage(current => Math.max(1, current - 1))}
+            disabled={page === 1 || documentsQuery.isLoading}
+          >
+            {t("previousPage")}
+          </Button>
+          <span className="self-center text-xs text-muted-foreground">
+            {t("pageNumber")} {page}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setPage(current => current + 1)}
+            disabled={
+              !documentsQuery.data ||
+              page * 20 >= documentsQuery.data.total ||
+              documentsQuery.isLoading
+            }
+          >
+            {t("nextPage")}
+          </Button>
+        </div>
+      </div>
+      <AlertDialog
+        open={confirmState?.kind === "document"}
+        onOpenChange={open => !open && setConfirmState(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t("deleteDocumentConfirmTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmState?.kind === "document"
+                ? t("deleteDocumentConfirmDescription").replace(
+                    "{number}",
+                    confirmState.number
+                  )
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={runConfirm}
+              className="bg-red-600 text-white hover:bg-red-700"
+            >
+              {t("delete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
 }
 
-function AccountingPage() { const { t } = useLanguage(); const utils = trpc.useUtils(); const [encoding, setEncoding] = useState<"utf-8" | "windows-1252" | "iso-8859-1">("utf-8"); const [importStage, setImportStage] = useState<"idle" | "reading" | "processing" | "success" | "error">("idle"); const [importFeedback, setImportFeedback] = useState(""); const pnlQuery = trpc.accounting.weeklyPnl.useQuery(); const txQuery = trpc.accounting.transactions.useQuery(); const importCsv = trpc.accounting.importCsv.useMutation(); const pnl = pnlQuery.data; const liveTransactions = txQuery.data?.map((tx) => ({ label: tx.description, date: new Date(tx.transactionDate).toLocaleDateString("fr-FR"), category: tx.category ?? "Non catégorisé", amount: `${Number(tx.amount).toLocaleString("fr-FR")} €`, positive: Number(tx.amount) >= 0 })) ?? []; const pnlStatus = pnlQuery.isLoading ? "Chargement du résumé…" : pnlQuery.isError ? "Résumé indisponible" : pnl ? `${pnl.net.toLocaleString("fr-FR")} € net` : "Aucune transaction importée"; return <><PageIntro action="Importer un CSV" icon={WalletCards} onAction={() => document.getElementById("csv-import")?.scrollIntoView({ behavior: "smooth", block: "center" })} /><div className="grid gap-6 xl:grid-cols-[1fr_1fr]"><Card className="border-border/70"><CardHeader><CardTitle className="text-base">Résumé P&L — semaine en cours</CardTitle><p className="mt-1 text-xs text-muted-foreground">{pnlStatus} · mis à jour après chaque import</p></CardHeader><CardContent><div className="mb-5 grid grid-cols-2 gap-3"><div className="rounded-xl bg-emerald-50 p-4"><p className="text-xs text-emerald-700">Revenus</p><p className="mt-2 text-xl font-semibold text-emerald-900">{pnl ? `${pnl.revenue.toLocaleString("fr-FR")} €` : "—"}</p></div><div className="rounded-xl bg-secondary p-4"><p className="text-xs text-muted-foreground">Dépenses</p><p className="mt-2 text-xl font-semibold text-foreground">{pnl ? `${pnl.expenses.toLocaleString("fr-FR")} €` : "—"}</p></div></div><div className="h-52">{emptyRevenueData.length === 0 ? <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Importez des transactions pour afficher le graphique.</div> : <ResponsiveContainer width="100%" height="100%"><BarChart data={revenueData}><CartesianGrid stroke="#e2e8f0" strokeDasharray="4 4" vertical={false} /><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#94a3b8", fontSize: 11 }} /><YAxis axisLine={false} tickLine={false} tick={{ fill: "#94a3b8", fontSize: 11 }} /><Tooltip contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0" }} /><Bar dataKey="revenue" fill="#0f766e" radius={[4, 4, 0, 0]} /><Bar dataKey="expenses" fill="#cbd5e1" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer>}</div></CardContent></Card><Card className="border-dashed border-slate-300 bg-slate-50/40"><CardContent className="flex min-h-80 flex-col items-center justify-center p-8 text-center"><div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700"><Upload className="size-5" /></div><h3 className="text-base font-semibold text-foreground">Importer des transactions</h3><p className="mt-2 max-w-xs text-sm text-muted-foreground">Déposez un fichier CSV. L’assistant catégorisera automatiquement chaque ligne.</p><div className="mt-5 flex flex-wrap items-center justify-center gap-3"><label className="text-xs font-medium text-muted-foreground">Encodage<select value={encoding} onChange={(event) => setEncoding(event.target.value as "utf-8" | "windows-1252" | "iso-8859-1")} className="ml-2 rounded-md border border-border bg-card px-2 py-2 text-sm text-foreground"><option value="utf-8">UTF-8</option><option value="windows-1252">Windows-1252</option><option value="iso-8859-1">ISO-8859-1</option></select></label><label id="csv-import" className={`inline-flex items-center rounded-md px-4 py-2 text-sm font-medium text-white transition ${importCsv.isPending ? "cursor-wait bg-slate-500" : "cursor-pointer bg-slate-900 hover:bg-slate-700"}`}><Upload className={`mr-2 size-4 ${importCsv.isPending ? "animate-pulse" : ""}`} />{importCsv.isPending ? "Import en cours…" : "Choisir un fichier"}<input className="sr-only" disabled={importCsv.isPending} type="file" accept=".csv,text/csv" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (!file) return; setImportStage("reading"); setImportFeedback(t("csvImportPreparing")); const reader = new FileReader(); reader.onload = () => { try { setImportStage("processing"); setImportFeedback(t("csvImportProcessing")); const bytes = new Uint8Array(reader.result as ArrayBuffer); const raw = new TextDecoder(encoding).decode(bytes); const rows = parseBankCsv(raw); importCsv.mutate({ rows }, { onSuccess: (result) => { void utils.accounting.transactions.invalidate(); void utils.accounting.weeklyPnl.invalidate(); const message = t("csvImportSummary").replace("{imported}", String(result.imported)).replace("{skipped}", String(result.skipped)).replace("{anomalies}", String(result.anomalies)); setImportStage("success"); setImportFeedback(message); toast.success(t("csvImportSuccess")); }, onError: (error) => { setImportStage("error"); setImportFeedback(error.message || t("csvImportError")); toast.error(error.message || t("csvImportError")); } }); } catch (error) { const message = error instanceof Error ? error.message : t("csvImportError"); setImportStage("error"); setImportFeedback(message); toast.error(message); } }; reader.onerror = () => { setImportStage("error"); setImportFeedback(t("csvImportError")); toast.error(t("csvImportError")); }; reader.readAsArrayBuffer(file); }} /></label></div><div className="mt-4 w-full max-w-sm" aria-live="polite">{importStage !== "idle" && <><div className="mb-2 flex items-center justify-between text-xs font-medium text-muted-foreground"><span>{importStage === "reading" ? t("csvImportPreparing") : importStage === "processing" ? t("csvImportProcessing") : importStage === "success" ? t("csvImportDone") : t("csvImportError")}</span><span>{importStage === "success" ? "100%" : importStage === "error" ? "—" : "…"}</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className={`h-full rounded-full transition-all duration-500 ${importStage === "error" ? "w-full bg-red-500" : importStage === "success" ? "w-full bg-emerald-500" : "w-2/3 animate-pulse bg-teal-600"}`} /></div>{importFeedback && <p className={`mt-2 text-xs ${importStage === "error" ? "text-red-700" : importStage === "success" ? "text-emerald-700" : "text-muted-foreground"}`}>{importStage === "success" ? <CheckCircle2 className="mr-1 inline size-3.5" /> : importStage === "error" ? <AlertTriangle className="mr-1 inline size-3.5" /> : <Loader2 className="mr-1 inline size-3.5 animate-spin" />}{importFeedback}</p>}</>}</div><p className="mt-3 text-xs text-muted-foreground/75">CSV jusqu’à 10 Mo · Banque ou export comptable · encodage sélectionné : {encoding}</p></CardContent></Card></div><Card className="mt-6 border-border/70"><CardHeader><div className="flex items-center justify-between"><div><CardTitle className="text-base">Transactions récentes</CardTitle><p className="mt-1 text-xs text-muted-foreground">Catégorisation automatique activée</p></div><Button variant="outline" size="sm" disabled title="L’export sera disponible après stabilisation du format comptable"><Download className="mr-2 size-4" />Exporter</Button></div></CardHeader><CardContent className="p-0">{txQuery.isLoading ? <p className="p-6 text-sm text-muted-foreground">Chargement des transactions…</p> : txQuery.isError ? <p className="p-6 text-sm text-red-600">Impossible de charger les transactions.</p> : liveTransactions.length === 0 ? <p className="p-6 text-sm text-muted-foreground">Aucune transaction importée.</p> : liveTransactions.map((tx) => <div key={tx.label} className="flex items-center gap-4 border-t border-border/60 px-5 py-3.5"><div className={`flex size-8 items-center justify-center rounded-lg ${tx.positive ? "bg-emerald-50 text-emerald-600" : "bg-secondary text-muted-foreground"}`}>{tx.positive ? <ArrowUpRight className="size-4" /> : <ArrowDownRight className="size-4" />}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-foreground">{tx.label}</p><p className="mt-0.5 text-xs text-muted-foreground">{tx.date} · {tx.category}</p></div><span className={`text-sm font-semibold ${tx.positive ? "text-emerald-700" : "text-foreground"}`}>{tx.amount}</span></div>)}</CardContent></Card></>;
+function AccountingPage() {
+  const { t, locale } = useLanguage();
+  const localeTag = toBcp47(locale);
+  const utils = trpc.useUtils();
+  const [encoding, setEncoding] = useState<
+    "utf-8" | "windows-1252" | "iso-8859-1"
+  >("utf-8");
+  const [importStage, setImportStage] = useState<
+    "idle" | "reading" | "processing" | "success" | "error"
+  >("idle");
+  const [importFeedback, setImportFeedback] = useState("");
+  const [dragOver, setDragOver] = useState(false);
+  const pnlQuery = trpc.accounting.weeklyPnl.useQuery();
+  const txQuery = trpc.accounting.transactions.useQuery();
+  const importCsv = trpc.accounting.importCsv.useMutation();
+  const pnl = pnlQuery.data;
+  const liveTransactions =
+    txQuery.data?.map(tx => ({
+      id: tx.id,
+      label: tx.description,
+      date: new Date(tx.transactionDate).toLocaleDateString(localeTag),
+      category: tx.category ?? t("uncategorized"),
+      amount: `${Number(tx.amount).toLocaleString(localeTag)} €`,
+      positive: Number(tx.amount) >= 0,
+    })) ?? [];
+  const handleCsvFile = (file: File) => {
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+      toast.error(t("csvNotCsv"));
+      return;
+    }
+    if (file.size > MAX_CSV_BYTES) {
+      toast.error(t("csvFileTooLarge"));
+      return;
+    }
+    setImportStage("reading");
+    setImportFeedback(t("csvImportPreparing"));
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        setImportStage("processing");
+        setImportFeedback(t("csvImportProcessing"));
+        const bytes = new Uint8Array(reader.result as ArrayBuffer);
+        const raw = new TextDecoder(encoding).decode(bytes);
+        const rows = parseBankCsv(raw);
+        importCsv.mutate(
+          { rows },
+          {
+            onSuccess: result => {
+              void utils.accounting.transactions.invalidate();
+              void utils.accounting.weeklyPnl.invalidate();
+              const message = t("csvImportSummary")
+                .replace("{imported}", String(result.imported))
+                .replace("{skipped}", String(result.skipped))
+                .replace("{anomalies}", String(result.anomalies));
+              setImportStage("success");
+              setImportFeedback(message);
+              toast.success(t("csvImportSuccess"));
+            },
+            onError: error => {
+              setImportStage("error");
+              setImportFeedback(error.message || t("csvImportError"));
+              toast.error(error.message || t("csvImportError"));
+            },
+          }
+        );
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : t("csvImportError");
+        setImportStage("error");
+        setImportFeedback(message);
+        toast.error(message);
+      }
+    };
+    reader.onerror = () => {
+      setImportStage("error");
+      setImportFeedback(t("csvImportError"));
+      toast.error(t("csvImportError"));
+    };
+    reader.readAsArrayBuffer(file);
+  };
+  return (
+    <>
+      <PageIntro
+        action={t("importCsvAction")}
+        icon={WalletCards}
+        onAction={() =>
+          document
+            .getElementById("csv-import")
+            ?.scrollIntoView({ behavior: "smooth", block: "center" })
+        }
+      />
+      <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
+        <Card className="border-border/70">
+          <CardHeader>
+            <CardTitle className="text-base">{t("pnlWeekTitle")}</CardTitle>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {pnlQuery.isLoading
+                ? t("loadingPnl")
+                : pnlQuery.isError
+                  ? t("pnlUnavailable")
+                  : pnl
+                    ? `${pnl.net.toLocaleString(localeTag)} € ${t("netLabel")}`
+                    : t("noTransactions")}{" "}
+              · {t("updatedAfterImport")}
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="mb-5 grid grid-cols-2 gap-3">
+              <div className="rounded-xl bg-emerald-50 p-4">
+                <p className="text-xs text-emerald-700">{t("revenue")}</p>
+                <p className="mt-2 text-xl font-semibold text-emerald-900">
+                  {pnl ? `${pnl.revenue.toLocaleString(localeTag)} €` : "—"}
+                </p>
+              </div>
+              <div className="rounded-xl bg-secondary p-4">
+                <p className="text-xs text-muted-foreground">{t("expenses")}</p>
+                <p className="mt-2 text-xl font-semibold text-foreground">
+                  {pnl ? `${pnl.expenses.toLocaleString(localeTag)} €` : "—"}
+                </p>
+              </div>
+            </div>
+            <div className="h-52">
+              {emptyRevenueData.length === 0 ? (
+                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                  {t("transactionsChartEmpty")}
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={revenueData}>
+                    <CartesianGrid
+                      stroke="#e2e8f0"
+                      strokeDasharray="4 4"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="month"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: "#94a3b8", fontSize: 11 }}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: "#94a3b8", fontSize: 11 }}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: 10,
+                        border: "1px solid #e2e8f0",
+                      }}
+                    />
+                    <Bar
+                      dataKey="revenue"
+                      fill="#0f766e"
+                      radius={[4, 4, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="expenses"
+                      fill="#cbd5e1"
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+        <Card
+          className={`border-dashed bg-slate-50/40 transition ${dragOver ? "border-teal-500 bg-teal-50/50" : "border-slate-300"}`}
+          onDragOver={event => {
+            event.preventDefault();
+            setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={event => {
+            event.preventDefault();
+            setDragOver(false);
+            const file = event.dataTransfer.files?.[0];
+            if (file) handleCsvFile(file);
+          }}
+        >
+          <CardContent className="flex min-h-80 flex-col items-center justify-center p-8 text-center">
+            <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
+              <Upload className="size-5" />
+            </div>
+            <h3 className="text-base font-semibold text-foreground">
+              {t("importCsvAction")}
+            </h3>
+            <p className="mt-2 max-w-xs text-sm text-muted-foreground">
+              {t("csvDropHint")}
+            </p>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <label className="text-xs font-medium text-muted-foreground">
+                {t("encodingLabel")}
+                <select
+                  value={encoding}
+                  onChange={event =>
+                    setEncoding(
+                      event.target.value as
+                        | "utf-8"
+                        | "windows-1252"
+                        | "iso-8859-1"
+                    )
+                  }
+                  className="ms-2 rounded-md border border-border bg-card px-2 py-2 text-sm text-foreground"
+                >
+                  <option value="utf-8">UTF-8</option>
+                  <option value="windows-1252">Windows-1252</option>
+                  <option value="iso-8859-1">ISO-8859-1</option>
+                </select>
+              </label>
+              <label
+                id="csv-import"
+                className={`inline-flex items-center rounded-md px-4 py-2 text-sm font-medium text-white transition ${importCsv.isPending ? "cursor-wait bg-slate-500" : "cursor-pointer bg-slate-900 hover:bg-slate-700"}`}
+              >
+                <Upload
+                  className={`ms-1 size-4 ${importCsv.isPending ? "animate-pulse" : ""}`}
+                />
+                {importCsv.isPending ? t("importingCsv") : t("chooseFile")}
+                <input
+                  className="sr-only"
+                  disabled={importCsv.isPending}
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={event => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (!file) return;
+                    handleCsvFile(file);
+                  }}
+                />
+              </label>
+            </div>
+            <div className="mt-4 w-full max-w-sm" aria-live="polite">
+              {importStage !== "idle" && (
+                <>
+                  <div className="mb-2 flex items-center justify-between text-xs font-medium text-muted-foreground">
+                    <span>
+                      {importStage === "reading"
+                        ? t("csvImportPreparing")
+                        : importStage === "processing"
+                          ? t("csvImportProcessing")
+                          : importStage === "success"
+                            ? t("csvImportDone")
+                            : t("csvImportError")}
+                    </span>
+                    <span>
+                      {importStage === "success"
+                        ? "100%"
+                        : importStage === "error"
+                          ? "—"
+                          : "…"}
+                    </span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-200">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${importStage === "error" ? "w-full bg-red-500" : importStage === "success" ? "w-full bg-emerald-500" : "w-2/3 animate-pulse bg-teal-600"}`}
+                    />
+                  </div>
+                  {importFeedback && (
+                    <p
+                      className={`mt-2 text-xs ${importStage === "error" ? "text-red-700" : importStage === "success" ? "text-emerald-700" : "text-muted-foreground"}`}
+                    >
+                      {importStage === "success" ? (
+                        <CheckCircle2 className="ms-1 inline size-3.5" />
+                      ) : importStage === "error" ? (
+                        <AlertTriangle className="ms-1 inline size-3.5" />
+                      ) : (
+                        <Loader2 className="ms-1 inline size-3.5 animate-spin" />
+                      )}
+                      {importFeedback}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground/75">
+              {t("csvFooter").replace("{encoding}", encoding)}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+      <Card className="mt-6 border-border/70">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-base">
+                {t("recentTransactions")}
+              </CardTitle>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t("autoCategorization")}
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled
+              title={t("exportComingSoon")}
+            >
+              <Download className="ms-1 size-4" />
+              {t("exportLabel")}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          {txQuery.isLoading ? (
+            <p className="p-6 text-sm text-muted-foreground">
+              {t("loadingTransactions")}
+            </p>
+          ) : txQuery.isError ? (
+            <p className="p-6 text-sm text-red-600">
+              {t("transactionsLoadError")}
+            </p>
+          ) : liveTransactions.length === 0 ? (
+            <p className="p-6 text-sm text-muted-foreground">
+              {t("noTransactionsYet")}
+            </p>
+          ) : (
+            liveTransactions.map(tx => (
+              <div
+                key={tx.id}
+                className="flex items-center gap-4 border-t border-border/60 px-5 py-3.5"
+              >
+                <div
+                  className={`flex size-8 items-center justify-center rounded-lg ${tx.positive ? "bg-emerald-50 text-emerald-600" : "bg-secondary text-muted-foreground"}`}
+                >
+                  {tx.positive ? (
+                    <ArrowUpRight className="size-4" />
+                  ) : (
+                    <ArrowDownRight className="size-4" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {tx.label}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {tx.date} · {tx.category}
+                  </p>
+                </div>
+                <span
+                  className={`text-sm font-semibold ${tx.positive ? "text-emerald-700" : "text-foreground"}`}
+                >
+                  {tx.amount}
+                </span>
+              </div>
+            ))
+          )}
+        </CardContent>
+      </Card>
+    </>
+  );
 }
 
-function AssistantPage() { const [messages, setMessages] = useState<Message[]>([{ role: "assistant", content: "Bonjour. Je peux interroger vos KPI et votre P&L, rédiger un devis ou préparer un email. Que souhaitez-vous analyser ?" }]); const [draft, setDraft] = useState(""); const [period, setPeriod] = useState<"7d" | "30d" | "90d" | "12m" | "custom">("7d"); const [customFrom, setCustomFrom] = useState(""); const [customTo, setCustomTo] = useState(""); const askBusinessData = trpc.assistant.askBusinessData.useMutation({ onSuccess: (response) => setMessages((current) => [...current, { role: "assistant", content: response.content }]), onError: (error) => setMessages((current) => [...current, { role: "assistant", content: `Je ne peux pas répondre pour le moment : ${error.message}` }]) }); const sendToAssistant = (content: string) => { if (period === "custom" && (!customFrom || !customTo || customTo < customFrom)) { toast.error("Sélectionnez une période personnalisée valide avant d’interroger les données."); return; } const history = messages.filter((message): message is Extract<Message, { role: "user" | "assistant" }> => message.role !== "system"); const nextMessages = [...history, { role: "user" as const, content }]; setMessages(nextMessages); askBusinessData.mutate({ question: content, period, from: period === "custom" && customFrom ? new Date(`${customFrom}T00:00:00`) : undefined, to: period === "custom" && customTo ? new Date(`${customTo}T23:59:59`) : undefined, messages: nextMessages }); }; return <><PageIntro action="Nouvelle conversation" icon={Sparkles} /><div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3"><span className="mr-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground/75">Période analysée</span>{([{ value: "7d", label: "7 jours" }, { value: "30d", label: "30 jours" }, { value: "90d", label: "90 jours" }, { value: "12m", label: "12 mois" }, { value: "custom", label: "Personnalisée" }] as const).map((option) => <Button key={option.value} size="sm" variant={period === option.value ? "default" : "outline"} onClick={() => setPeriod(option.value)}>{option.label}</Button>)}{period === "custom" && <div className="flex w-full flex-wrap gap-2 pt-2"><label className="text-xs text-muted-foreground">Du<input type="date" value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} className="ml-2 rounded-md border border-border px-2 py-1 text-sm text-foreground" /></label><label className="text-xs text-muted-foreground">Au<input type="date" value={customTo} onChange={(event) => setCustomTo(event.target.value)} className="ml-2 rounded-md border border-border px-2 py-1 text-sm text-foreground" /></label>{customFrom && customTo && customTo < customFrom && <span className="self-center text-xs text-red-600">La date de fin doit être postérieure au début.</span>}</div>}<span className="ml-auto text-xs text-muted-foreground">Les prochaines questions utiliseront cette période.</span></div><div className="grid gap-6 xl:grid-cols-[1.35fr_0.65fr]"><AIChatBox messages={messages} onSendMessage={sendToAssistant} isLoading={askBusinessData.isPending} height="560px" placeholder="Demandez un KPI ou une analyse P&L…" suggestedPrompts={[`Quel est mon chiffre d’affaires sur les ${period === "7d" ? "7 derniers jours" : period === "30d" ? "30 derniers jours" : period === "90d" ? "90 derniers jours" : period === "12m" ? "12 derniers mois" : "la période personnalisée"} ?`, "Compare mes revenus et dépenses sur la période", "Combien de factures sont en retard ?", "Rédige un email de relance pour une facture en retard"]} /><Card className="border-border/70"><CardHeader><CardTitle className="text-base">Brouillon rapide</CardTitle><p className="mt-1 text-xs text-muted-foreground">Transformez une idée en message exploitable.</p></CardHeader><CardContent><Textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Décrivez le contexte ou collez vos notes…" className="min-h-32" /><Button onClick={() => draft.trim() && sendToAssistant(draft.trim())} disabled={!draft.trim() || askBusinessData.isPending} className="mt-3 w-full bg-slate-900 text-white"><Mail className="mr-2 size-4" />Analyser avec les données</Button><div className="mt-6 border-t border-border/60 pt-5"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/75">Questions KPI / P&L</p><div className="mt-3 space-y-2">{["Résume mon P&L sur la période", "Analyse mes dépenses inhabituelles", "Quel est mon taux de factures en retard ?"].map((item) => <Button key={item} onClick={() => sendToAssistant(item)} disabled={askBusinessData.isPending} variant="outline" className="h-auto w-full justify-between py-3 text-left text-sm font-normal">{item}<ChevronRight className="size-4 text-muted-foreground/75" /></Button>)}</div></div></CardContent></Card></div></>;
+function AssistantPage() {
+  const { t } = useLanguage();
+  const [messages, setMessages] = useState<Message[]>([
+    { role: "assistant", content: t("assistantGreeting") },
+  ]);
+  const [draft, setDraft] = useState("");
+  const [period, setPeriod] = useState<"7d" | "30d" | "90d" | "12m" | "custom">(
+    "7d"
+  );
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
+  const askBusinessData = trpc.assistant.askBusinessData.useMutation({
+    onSuccess: response =>
+      setMessages(current => [
+        ...current,
+        { role: "assistant", content: response.content },
+      ]),
+    onError: error =>
+      setMessages(current => [
+        ...current,
+        {
+          role: "assistant",
+          content: t("assistantError").replace("{message}", error.message),
+        },
+      ]),
+  });
+  const sendToAssistant = (content: string) => {
+    if (
+      period === "custom" &&
+      (!customFrom || !customTo || customTo < customFrom)
+    ) {
+      toast.error(t("invalidCustomPeriod"));
+      return;
+    }
+    const history = messages.filter(
+      (message): message is Extract<Message, { role: "user" | "assistant" }> =>
+        message.role !== "system"
+    );
+    const nextMessages = [...history, { role: "user" as const, content }];
+    setMessages(nextMessages);
+    askBusinessData.mutate({
+      question: content,
+      period,
+      from:
+        period === "custom" && customFrom
+          ? new Date(`${customFrom}T00:00:00`)
+          : undefined,
+      to:
+        period === "custom" && customTo
+          ? new Date(`${customTo}T23:59:59`)
+          : undefined,
+      messages: nextMessages,
+    });
+  };
+  const periodOptions = [
+    { value: "7d", label: t("periodDays7") },
+    { value: "30d", label: t("periodDays30") },
+    { value: "90d", label: t("periodDays90") },
+    { value: "12m", label: t("periodMonths12") },
+    { value: "custom", label: t("customPeriod") },
+  ] as const;
+  const periodPromptSegment =
+    period === "7d"
+      ? t("periodDays7")
+      : period === "30d"
+        ? t("periodDays30")
+        : period === "90d"
+          ? t("periodDays90")
+          : period === "12m"
+            ? t("periodMonths12")
+            : t("customPeriod");
+  const suggestedPrompts = [
+    t("suggestedPrompt1").replace("{period}", periodPromptSegment),
+    t("suggestedPrompt2"),
+    t("suggestedPrompt3"),
+    t("suggestedPrompt4"),
+  ];
+  return (
+    <>
+      <PageIntro action={t("newConversation")} icon={Sparkles} />
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
+        <span className="me-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground/75">
+          {t("analyzedPeriod")}
+        </span>
+        {periodOptions.map(option => (
+          <Button
+            key={option.value}
+            size="sm"
+            variant={period === option.value ? "default" : "outline"}
+            aria-pressed={period === option.value}
+            onClick={() => setPeriod(option.value)}
+          >
+            {option.label}
+          </Button>
+        ))}
+        {period === "custom" && (
+          <div className="flex w-full flex-wrap gap-2 pt-2">
+            <label className="text-xs text-muted-foreground">
+              {t("fromDate")}
+              <input
+                type="date"
+                value={customFrom}
+                onChange={event => setCustomFrom(event.target.value)}
+                className="ms-2 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+              />
+            </label>
+            <label className="text-xs text-muted-foreground">
+              {t("toDate")}
+              <input
+                type="date"
+                value={customTo}
+                onChange={event => setCustomTo(event.target.value)}
+                className="ms-2 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+              />
+            </label>
+            {customFrom && customTo && customTo < customFrom && (
+              <span className="self-center text-xs text-red-600">
+                {t("endDateAfterStart")}
+              </span>
+            )}
+          </div>
+        )}
+        <span className="ms-auto text-xs text-muted-foreground">
+          {t("periodApplied")}
+        </span>
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[1.35fr_0.65fr]">
+        <AIChatBox
+          messages={messages}
+          onSendMessage={sendToAssistant}
+          isLoading={askBusinessData.isPending}
+          height="560px"
+          placeholder={t("assistantPlaceholder")}
+          suggestedPrompts={suggestedPrompts}
+        />
+        <Card className="border-border/70">
+          <CardHeader>
+            <CardTitle className="text-base">{t("quickDraft")}</CardTitle>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("quickDraftDescription")}
+            </p>
+          </CardHeader>
+          <CardContent>
+            <Textarea
+              value={draft}
+              onChange={e => setDraft(e.target.value)}
+              placeholder={t("draftPlaceholder")}
+              className="min-h-32"
+            />
+            <Button
+              onClick={() => draft.trim() && sendToAssistant(draft.trim())}
+              disabled={!draft.trim() || askBusinessData.isPending}
+              className="mt-3 w-full bg-slate-900 text-white"
+            >
+              <Mail className="ms-1 size-4" />
+              {t("analyzeWithData")}
+            </Button>
+            <div className="mt-6 border-t border-border/60 pt-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/75">
+                {t("kpiQuestions")}
+              </p>
+              <div className="mt-3 space-y-2">
+                {[t("kpiQuestion1"), t("kpiQuestion2"), t("kpiQuestion3")].map(
+                  item => (
+                    <Button
+                      key={item}
+                      onClick={() => sendToAssistant(item)}
+                      disabled={askBusinessData.isPending}
+                      variant="outline"
+                      className="h-auto w-full justify-between py-3 text-start text-sm font-normal"
+                    >
+                      {item}
+                      <ChevronRight className="ms-1 size-4 text-muted-foreground/75" />
+                    </Button>
+                  )
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </>
+  );
 }
 
-function PageIntro({ action, icon: Icon, onAction }: { action: string; icon: React.ComponentType<{ className?: string }>; onAction?: () => void }) { const { t } = useLanguage(); const path = window.location.pathname; const meta = pageMeta[path] ?? pageMeta["/"]; const localized = path === "/clients" ? { eyebrow: t("crmEyebrow"), title: t("crmTitle"), description: t("crmDescription") } : path === "/documents" ? { eyebrow: t("documentsEyebrow"), title: t("documentsTitle"), description: t("documentsDescription") } : meta; const available = Boolean(onAction); return <div className="mb-8 flex min-w-0 flex-col justify-between gap-4 md:flex-row md:items-end"><div className="min-w-0"><p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground/75">{localized.eyebrow}</p><h1 className="break-words text-3xl font-semibold tracking-[-0.03em] text-foreground">{localized.title}</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">{localized.description}</p></div><Button onClick={onAction} disabled={!available} title={available ? undefined : "Cette action n’est pas encore disponible"} className={available ? "w-fit shrink-0 bg-slate-900 text-white" : "w-fit shrink-0 bg-secondary text-muted-foreground/75"}><Icon className="mr-2 size-4" />{action}</Button></div>; }
+function PageIntro({
+  action,
+  icon: Icon,
+  onAction,
+}: {
+  action: string;
+  icon: React.ComponentType<{ className?: string }>;
+  onAction?: () => void;
+}) {
+  const { t, locale } = useLanguage();
+  const [location] = useLocation();
+  const now = new Date();
+  const meta =
+    location === "/clients"
+      ? {
+          eyebrow: t("crmEyebrow"),
+          title: t("crmTitle"),
+          description: t("crmDescription"),
+        }
+      : location === "/appointments"
+        ? {
+            eyebrow: t("appointmentsEyebrow"),
+            title: t("appointmentsTitle"),
+            description: t("appointmentsDescription"),
+          }
+        : location === "/documents"
+          ? {
+              eyebrow: t("documentsEyebrow"),
+              title: t("documentsTitle"),
+              description: t("documentsDescription"),
+            }
+          : location === "/accounting"
+            ? {
+                eyebrow: t("accountingEyebrow"),
+                title: t("accountingPageTitle"),
+                description: t("accountingDescription"),
+              }
+            : location === "/assistant"
+              ? {
+                  eyebrow: t("assistantEyebrow"),
+                  title: t("assistantPageTitle"),
+                  description: t("assistantDescription"),
+                }
+              : {
+                  eyebrow: now.toLocaleDateString(toBcp47(locale), {
+                    weekday: "long",
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  }),
+                  title: t("welcome"),
+                  description: t("welcomeDescription"),
+                };
+  const available = Boolean(onAction);
+  return (
+    <div className="mb-8 flex min-w-0 flex-col justify-between gap-4 md:flex-row md:items-end">
+      <div className="min-w-0">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground/75">
+          {meta.eyebrow}
+        </p>
+        <h1 className="break-words text-3xl font-semibold tracking-[-0.03em] text-foreground">
+          {meta.title}
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+          {meta.description}
+        </p>
+      </div>
+      <Button
+        onClick={onAction}
+        disabled={!available}
+        title={available ? undefined : t("actionComingSoon")}
+        className={
+          available
+            ? "w-fit shrink-0 bg-slate-900 text-white"
+            : "w-fit shrink-0 bg-secondary text-muted-foreground/75"
+        }
+      >
+        <Icon className="ms-2 size-4" />
+        {action}
+      </Button>
+    </div>
+  );
+}
 
-export default function Home() { const [location] = useLocation(); return <div className="mx-auto w-full max-w-[1480px]">{location === "/" && <Dashboard />}{location === "/clients" && <ClientsPage />}{location === "/appointments" && <AppointmentsPage />}{location === "/documents" && <DocumentsPage />}{location === "/accounting" && <AccountingPage />}{location === "/assistant" && <AssistantPage />}</div>; }
+export default function Home() {
+  const [location] = useLocation();
+  return (
+    <div className="mx-auto w-full max-w-[1480px]">
+      {location === "/" && <Dashboard />}
+      {location === "/clients" && <ClientsPage />}
+      {location === "/appointments" && <AppointmentsPage />}
+      {location === "/documents" && <DocumentsPage />}
+      {location === "/accounting" && <AccountingPage />}
+      {location === "/assistant" && <AssistantPage />}
+    </div>
+  );
+}

@@ -12,8 +12,10 @@ export type ClientExportColumn = {
   label: string;
 };
 
-export function buildClientExportRows(rows: ClientExportRow[]): ClientExportRow[] {
-  return rows.map((row) => ({
+export function buildClientExportRows(
+  rows: ClientExportRow[]
+): ClientExportRow[] {
+  return rows.map(row => ({
     id: row.id,
     name: row.name.trim(),
     company: row.company.trim(),
@@ -28,6 +30,12 @@ export function toSafeSpreadsheetCell(value: string | number): string | number {
   return /^[=+\-@]/.test(value) ? `'${value}` : value;
 }
 
-export function buildClientPdfLines(rows: ClientExportRow[], labels: ClientExportColumn[]): string[][] {
-  return [labels.map((label) => label.label), ...rows.map((row) => labels.map((label) => String(row[label.key] ?? "")))];
+export function buildClientPdfLines(
+  rows: ClientExportRow[],
+  labels: ClientExportColumn[]
+): string[][] {
+  return [
+    labels.map(label => label.label),
+    ...rows.map(row => labels.map(label => String(row[label.key] ?? ""))),
+  ];
 }

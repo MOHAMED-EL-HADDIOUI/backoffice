@@ -37,15 +37,15 @@
 
 ---
 
-> 💬 *“Running a small business shouldn't feel like a second job.”*
+> 💬 _“Running a small business shouldn't feel like a second job.”_
 >
 > **SMB Back Office** brings everything a freelancer needs day to day into a single, fast, modern interface — plus an AI assistant that answers your questions with **your real numbers**, not hallucinations.
 
 <div align="center">
 
-| 🧩 | ✅ | 🌍 | 🤖 |
-|:---:|:---:|:---:|:---:|
-| **8 modules** | **23 Vitest tests** | **3 languages** | **1 AI assistant** |
+|           🧩            |                  ✅                  |           🌍           |                🤖                |
+| :---------------------: | :----------------------------------: | :--------------------: | :------------------------------: |
+|      **8 modules**      |         **65 Vitest tests**          |    **3 languages**     |        **1 AI assistant**        |
 | integrated in one shell | all green, from contracts to parsers | fr · en · ar, with RTL | grounded in your real KPIs & P&L |
 
 </div>
@@ -70,16 +70,16 @@ Because freelancers spend too much time juggling a spreadsheet for accounting, a
 
 ## ✨ Features
 
-| | |
-|---|---|
-| 📈 **Dashboard** | KPIs and a period P&L summary, ready to be queried by the assistant |
-| 🗂️ **CRM** | Clients, interactions and sales tracking, with search and server-side pagination |
-| 📅 **Appointments** | Booking and an integrated planning view |
-| 🧾 **Quotes & Invoices** | Document generation with AI analysis (strict JSON schema) |
-| 📊 **Accounting** | Multi-encoding bank CSV import, automatic categorization, anomaly detection |
-| 🤖 **AI Assistant** | Ask about your KPIs and P&L in plain language, grounded in real data |
-| 🌍 **Multilingual & RTL** | French-first interface, with fr / en / ar support |
-| 🔔 **Notifications** | Anomaly alerts, analysis results and weekly digests |
+|                           |                                                                                  |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| 📈 **Dashboard**          | KPIs and a period P&L summary, ready to be queried by the assistant              |
+| 🗂️ **CRM**                | Clients, interactions and sales tracking, with search and server-side pagination |
+| 📅 **Appointments**       | Booking and an integrated planning view                                          |
+| 🧾 **Quotes & Invoices**  | Document generation with AI analysis (strict JSON schema)                        |
+| 📊 **Accounting**         | Multi-encoding bank CSV import, automatic categorization, anomaly detection      |
+| 🤖 **AI Assistant**       | Ask about your KPIs and P&L in plain language, grounded in real data             |
+| 🌍 **Multilingual & RTL** | French-first interface, with fr / en / ar support                                |
+| 🔔 **Notifications**      | Anomaly alerts, analysis results and weekly digests                              |
 
 ## 🚀 Quick start
 
@@ -95,17 +95,17 @@ Environment variables (`DATABASE_URL`, `JWT_SECRET`, OAuth, etc.) are injected b
 
 ### Toolbox
 
-| Command | Purpose |
-|---|---|
-| `pnpm dev` | Dev server with Vite |
-| `pnpm test` | Full Vitest test suite |
-| `pnpm exec vitest run <file>` | Run a single test file |
-| `pnpm exec vitest run -t "<name>"` | Run tests matching a name |
-| `pnpm check` | TypeScript type check (`tsc --noEmit`) |
-| `pnpm format` | Format code with Prettier |
-| `pnpm build` | Production build: `vite build` + esbuild server bundle |
-| `pnpm start` | Run the production build (`node dist/index.js`) |
-| `pnpm db:push` | `drizzle-kit generate && drizzle-kit migrate` |
+| Command                            | Purpose                                                |
+| ---------------------------------- | ------------------------------------------------------ |
+| `pnpm dev`                         | Dev server with Vite                                   |
+| `pnpm test`                        | Full Vitest test suite                                 |
+| `pnpm exec vitest run <file>`      | Run a single test file                                 |
+| `pnpm exec vitest run -t "<name>"` | Run tests matching a name                              |
+| `pnpm check`                       | TypeScript type check (`tsc --noEmit`)                 |
+| `pnpm format`                      | Format code with Prettier                              |
+| `pnpm build`                       | Production build: `vite build` + esbuild server bundle |
+| `pnpm start`                       | Run the production build (`node dist/index.js`)        |
+| `pnpm db:push`                     | `drizzle-kit generate && drizzle-kit migrate`          |
 
 <details>
 <summary>💡 <strong>Practical notes</strong> (Windows, lint, drizzle-kit)</summary>
@@ -116,17 +116,20 @@ Environment variables (`DATABASE_URL`, `JWT_SECRET`, OAuth, etc.) are injected b
 
 </details>
 
-> ⚠️ **Build note**: the production build was attempted in a sandbox. It is limited by available memory during Vite optimization (OOM, exit 143), not by a TypeScript or application error. Re-run it in a CI environment with a larger Node heap.
+> ⚠️ **Build note**: the production build is memory-bound during Vite optimization in constrained environments — it needs a larger Node heap (`NODE_OPTIONS=--max-old-space-size=4096 pnpm build`). This is a resource limit, not an application error; a CI environment with a default or larger heap completes it.
 
 ## 🏗️ Architecture
 
 ### Frontend — `client/src`
+
 `DashboardLayout` provides the shell and persistent navigation; routes (`/`, `/settings`, 404) are defined in `App.tsx`. `Home.tsx` composes all the views — Dashboard, CRM, Appointments, Documents, Accounting and AI Assistant — as components within a single file. `LanguageContext` and `ThemeContext` wrap the application; the existing shadcn/ui primitives (`components/ui/`) are reused for controls, states and accessibility.
 
 ### Backend — `server`
+
 Express app started from `server/_core/index.ts`: tRPC mounted at `/api/trpc`, OAuth routes, a storage proxy and the cron endpoint `POST /api/scheduled/weekly-owner-digest`. `routers.ts` is the single `appRouter` — namespaces `system`, `auth`, `notifications`, `dashboard`, `clients`, `appointments`, `documents`, `accounting`, `assistant` — with procedures protected by Manus OAuth. `db.ts` centralizes all Drizzle helpers with **systematic isolation by `ownerId`** — the tenant boundary. Client and document lists accept bounded search and server-side pagination. Accounting imports are validated, decoded with the selected encoding, categorized and checked for anomalies.
 
 ### Data — `drizzle/schema.ts`
+
 MySQL/TiDB relational schema, migrations in `drizzle/00NN_*.sql`. Business dates are persisted in **UTC** and converted to the local timezone only at display time. Imported files are never stored in the database.
 
 **The journey of a bank import, end to end:**
@@ -148,12 +151,15 @@ MySQL/TiDB relational schema, migrations in `drizzle/00NN_*.sql`. Business dates
 - ✅ Systematic Zod validation: amounts, statuses, dates, import sizes, AI periods
 - ✅ Plain-text React rendering — no HTML injection
 - ✅ Size-bounded CSV import, incomplete formats rejected
-
-> 📌 Before large-scale production rollout: add transactional/idempotent processing per import batch and a dedicated review of CSV formula neutralization on export.
+- ✅ Rate limiting on the AI, import and analysis endpoints
+- ✅ Startup fails fast on missing `JWT_SECRET` / `DATABASE_URL`; session cookie is `httpOnly` + `SameSite=Lax`
+- ✅ Foreign keys with `ON DELETE CASCADE`; interactions verified to belong to the owner's client
+- ✅ Transactional, idempotent bank imports — a SHA-256 fingerprint with a unique `(ownerId, importFingerprint)` constraint rejects duplicate files
+- ✅ Excel exports neutralize formula prefixes (`=`, `+`, `-`, `@`) via `toSafeSpreadsheetCell`
 
 ## 🧪 Testing & quality
 
-The suite includes **23 Vitest tests** covering authentication, business rules, route contracts, the bank parser and CRM audit. TypeScript and Vitest validations are green; responsive flows verified on desktop and mobile.
+The suite includes **65 Vitest tests** covering authentication, business rules, route contracts, the bank parser, exports, i18n and CRM audit. **64 run green in any environment; 1 database-bound integration test (`transactionImport`) requires `DATABASE_URL`** and is skipped otherwise. A GitHub Actions CI workflow (`.github/workflows/ci.yml`) runs `check` + `test` on every push and PR.
 
 📄 Detailed report: [`docs/production-readiness.md`](docs/production-readiness.md)
 
@@ -171,9 +177,10 @@ The suite includes **23 Vitest tests** covering authentication, business rules, 
 
 In full transparency:
 
-- Client/document CRUD mutations are available server-side and contract-tested, but the complete UI forms (create, edit, delete) remain to be finalized
-- Some agenda controls and export actions are **explicitly disabled** rather than simulated
-- Additional SQL indexes and a transactional import strategy: recommended work before scaling up
+- Client, document and appointment CRUD is wired end-to-end in the UI (create, edit, delete, status transitions) — but **two actions stay explicitly disabled rather than simulated**: the dashboard quick-action button and the accounting transactions export (CSV export is planned)
+- The AI assistant and document analysis depend on the platform LLM (`BUILT_IN_FORGE_API_URL`) — answers are grounded in real data, but availability is tied to the Forge environment
+- A dedicated **axe-core / screen-reader accessibility review has not been run yet**; static a11y contracts (skip-link, landmarks, focus order, labels) are tested, but automated rule scans remain outstanding
+- One database-bound integration test (`transactionImport`) requires a live `DATABASE_URL` and is skipped in environments without one
 
 ---
 
@@ -181,12 +188,12 @@ In full transparency:
 
 <div align="center">
 
-| | |
-|---|---|
-| 🌐 **Portfolio** | [mohamedelhaddioui.netlify.app](https://mohamedelhaddioui.netlify.app/) |
-| 💼 **LinkedIn** | [Mohamed El Haddioui](https://www.linkedin.com/in/mohamed-el-haddioui-ba8ba8170/) |
-| 🐙 **GitHub** | [MOHAMED-EL-HADDIOUI/backoffice](https://github.com/MOHAMED-EL-HADDIOUI/backoffice.git) |
-| ✉️ **Email** | [mohamedelhaddiouioffcile@gmail.com](mailto:mohamedelhaddiouioffcile@gmail.com) |
+|                  |                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| 🌐 **Portfolio** | [mohamedelhaddioui.netlify.app](https://mohamedelhaddioui.netlify.app/)                 |
+| 💼 **LinkedIn**  | [Mohamed El Haddioui](https://www.linkedin.com/in/mohamed-el-haddioui-ba8ba8170/)       |
+| 🐙 **GitHub**    | [MOHAMED-EL-HADDIOUI/backoffice](https://github.com/MOHAMED-EL-HADDIOUI/backoffice.git) |
+| ✉️ **Email**     | [mohamedelhaddiouioffcile@gmail.com](mailto:mohamedelhaddiouioffcile@gmail.com)         |
 
 Crafted with ❤️ by **Mohamed El Haddioui** — [⬆️ back to top](#readme)
 

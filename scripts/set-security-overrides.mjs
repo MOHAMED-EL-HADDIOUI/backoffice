@@ -14,4 +14,21 @@ Object.assign(overrides, {
 });
 const patched = `packages:\n  - "."\noverrides: ${JSON.stringify(overrides)}\npatchedDependencies:\n  "wouter@3.7.1": "patches/wouter@3.7.1.patch"\n`;
 fs.writeFileSync(workspacePath, patched, "utf8");
-console.log(JSON.stringify({ overrides: Object.entries(overrides).filter(([key]) => ["qs", "path-to-regexp", "body-parser", "lodash", "nanoid@3", "nanoid@5"].includes(key)) }, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      overrides: Object.entries(overrides).filter(([key]) =>
+        [
+          "qs",
+          "path-to-regexp",
+          "body-parser",
+          "lodash",
+          "nanoid@3",
+          "nanoid@5",
+        ].includes(key)
+      ),
+    },
+    null,
+    2
+  )
+);

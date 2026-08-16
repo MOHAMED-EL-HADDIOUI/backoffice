@@ -15,7 +15,9 @@ describe("AI exports", () => {
   });
 
   it("builds a valid PDF document containing the transcript text", () => {
-    const result = buildPdfExport([{ role: "assistant", content: "Résultat IA" }]);
+    const result = buildPdfExport([
+      { role: "assistant", content: "Résultat IA" },
+    ]);
     const decoded = new TextDecoder("latin1").decode(result);
 
     expect(decoded.startsWith("%PDF-1.4")).toBe(true);

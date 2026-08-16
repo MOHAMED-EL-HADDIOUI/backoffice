@@ -3,11 +3,13 @@ import { calculateProfitAndLoss, detectTransactionAnomalies } from "./business";
 
 describe("accounting business rules", () => {
   it("calculates revenue, expenses and net result", () => {
-    expect(calculateProfitAndLoss([
-      { description: "Vente", amount: 2400 },
-      { description: "Outil", amount: -89 },
-      { description: "Coworking", amount: -320 },
-    ])).toEqual({ revenue: 2400, expenses: 409, net: 1991 });
+    expect(
+      calculateProfitAndLoss([
+        { description: "Vente", amount: 2400 },
+        { description: "Outil", amount: -89 },
+        { description: "Coworking", amount: -320 },
+      ])
+    ).toEqual({ revenue: 2400, expenses: 409, net: 1991 });
   });
 
   it("flags duplicates and unusually large transactions", () => {

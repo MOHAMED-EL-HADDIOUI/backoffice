@@ -10,7 +10,12 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { sdk } from "./sdk";
 import { notifyOwner } from "./notification";
-import { getUserByScheduleTaskUid, listAnomalies, listOverdueDocuments, listTransactionsByPeriod } from "../db";
+import {
+  getUserByScheduleTaskUid,
+  listAnomalies,
+  listOverdueDocuments,
+  listTransactionsByPeriod,
+} from "../db";
 import { calculateProfitAndLoss } from "../../shared/business";
 import { serveStatic, setupVite } from "./vite";
 
@@ -36,21 +41,38 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function weeklyOwnerDigest(req: express.Request, res: express.Response) {
   try {
     const user = await sdk.authenticateRequest(req);
-    if (!user.isCron || !user.taskUid) return res.status(403).json({ error: "cron-only" });
+    if (!user.isCron || !user.taskUid)
+      return res.status(403).json({ error: "cron-only" });
     const owner = await getUserByScheduleTaskUid(user.taskUid);
     if (!owner) return res.json({ ok: true, skipped: "orphan" });
     // The heartbeat fires weekly, so scope P&L to the trailing 7 days instead
     // of re-digesting the full transaction history every time.
     const to = new Date();
     const from = new Date(to.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const [transactions, overdue, openAnomalies] = await Promise.all([listTransactionsByPeriod(owner.id, { from, to }), listOverdueDocuments(owner.id), listAnomalies(owner.id)]);
-    const pnl = calculateProfitAndLoss(transactions.map((row) => ({ description: row.description, amount: Number(row.amount), category: row.category })));
-    const notified = await notifyOwner({ title: "Résumé hebdomadaire SMB Back Office", content: `P&L : ${pnl.revenue.toFixed(2)} € de revenus, ${pnl.expenses.toFixed(2)} € de dépenses, résultat net ${pnl.net.toFixed(2)} €. ${overdue.length} facture(s) en retard et ${openAnomalies.length} anomalie(s) à vérifier.` });
+    const [transactions, overdue, openAnomalies] = await Promise.all([
+      listTransactionsByPeriod(owner.id, { from, to }),
+      listOverdueDocuments(owner.id),
+      listAnomalies(owner.id),
+    ]);
+    const pnl = calculateProfitAndLoss(
+      transactions.map(row => ({
+        description: row.description,
+        amount: Number(row.amount),
+        category: row.category,
+      }))
+    );
+    const notified = await notifyOwner({
+      title: "Résumé hebdomadaire SMB Back Office",
+      content: `P&L : ${pnl.revenue.toFixed(2)} € de revenus, ${pnl.expenses.toFixed(2)} € de dépenses, résultat net ${pnl.net.toFixed(2)} €. ${overdue.length} facture(s) en retard et ${openAnomalies.length} anomalie(s) à vérifier.`,
+    });
     return res.json({ ok: true, notified });
   } catch (error) {
     console.error("[Digest] Weekly owner digest failed", error);
     // Never echo raw errors to the caller — they can leak internals.
-    return res.status(500).json({ error: "Weekly digest failed", timestamp: new Date().toISOString() });
+    return res.status(500).json({
+      error: "Weekly digest failed",
+      timestamp: new Date().toISOString(),
+    });
   }
 }
 

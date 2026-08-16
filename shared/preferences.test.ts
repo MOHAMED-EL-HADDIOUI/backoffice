@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { getStoredLocale, getStoredTheme, type ThemePreference } from "./preferences";
+import {
+  getStoredLocale,
+  getStoredTheme,
+  type ThemePreference,
+} from "./preferences";
 
 describe("user preferences", () => {
   it("accepts only supported theme values and falls back safely", () => {
@@ -15,9 +19,8 @@ describe("user preferences", () => {
   });
 });
 
-
-  it("preserves each supported persisted theme preference", () => {
-    for (const preference of ["light", "dark", "system"] as const) {
-      expect(getStoredTheme(preference, "light")).toBe(preference);
-    }
-  });
+it("preserves each supported persisted theme preference", () => {
+  for (const preference of ["light", "dark", "system"] as const) {
+    expect(getStoredTheme(preference, "light")).toBe(preference);
+  }
+});

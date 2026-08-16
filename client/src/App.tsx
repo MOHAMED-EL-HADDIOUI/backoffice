@@ -14,7 +14,11 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 
 function RouteFallback() {
   return (
-    <div className="flex min-h-[50vh] items-center justify-center p-6" role="status" aria-live="polite">
+    <div
+      className="flex min-h-[50vh] items-center justify-center p-6"
+      role="status"
+      aria-live="polite"
+    >
       <DashboardLayoutSkeleton />
       <span className="sr-only">Chargement de la page…</span>
     </div>

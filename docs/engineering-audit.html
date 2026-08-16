@@ -14,15 +14,30 @@
     --accent-ink: #0b5650;
     --accent-soft: #d7f0ed;
 
-    --crit: #b91c1c;      --crit-bg: #fdecec;   --crit-line: #f3b4b4;
-    --high: #c2410c;      --high-bg: #fff0e6;   --high-line: #f7c8a8;
-    --med:  #a16207;      --med-bg:  #fbf3d9;   --med-line:  #ecd9a0;
-    --low:  #475569;      --low-bg:  #e8edf3;   --low-line:  #c3ceda;
-    --ok:   #15803d;      --ok-bg:   #e7f4ea;
+    --crit: #b91c1c;
+    --crit-bg: #fdecec;
+    --crit-line: #f3b4b4;
+    --high: #c2410c;
+    --high-bg: #fff0e6;
+    --high-line: #f7c8a8;
+    --med: #a16207;
+    --med-bg: #fbf3d9;
+    --med-line: #ecd9a0;
+    --low: #475569;
+    --low-bg: #e8edf3;
+    --low-line: #c3ceda;
+    --ok: #15803d;
+    --ok-bg: #e7f4ea;
 
-    --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-    --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Roboto Mono", monospace;
+    --serif:
+      "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia,
+      "Times New Roman", serif;
+    --sans:
+      -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial,
+      sans-serif;
+    --mono:
+      ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Roboto Mono",
+      monospace;
   }
   /* ---------- tokens: dark via system preference ---------- */
   @media (prefers-color-scheme: dark) {
@@ -39,11 +54,20 @@
       --accent-ink: #7ce8da;
       --accent-soft: #0d3a36;
 
-      --crit: #f87171; --crit-bg: #341313; --crit-line: #5c2020;
-      --high: #fb923c; --high-bg: #33200f; --high-line: #5c3a1c;
-      --med:  #fbbf24; --med-bg:  #33290d; --med-line:  #5c4a1c;
-      --low:  #94a3b8; --low-bg:  #212a36; --low-line:  #37445a;
-      --ok:   #4ade80; --ok-bg:   #10291a;
+      --crit: #f87171;
+      --crit-bg: #341313;
+      --crit-line: #5c2020;
+      --high: #fb923c;
+      --high-bg: #33200f;
+      --high-line: #5c3a1c;
+      --med: #fbbf24;
+      --med-bg: #33290d;
+      --med-line: #5c4a1c;
+      --low: #94a3b8;
+      --low-bg: #212a36;
+      --low-line: #37445a;
+      --ok: #4ade80;
+      --ok-bg: #10291a;
     }
   }
   /* ---------- tokens: dark via explicit toggle ---------- */
@@ -60,15 +84,28 @@
     --accent-ink: #7ce8da;
     --accent-soft: #0d3a36;
 
-    --crit: #f87171; --crit-bg: #341313; --crit-line: #5c2020;
-    --high: #fb923c; --high-bg: #33200f; --high-line: #5c3a1c;
-    --med:  #fbbf24; --med-bg:  #33290d; --med-line:  #5c4a1c;
-    --low:  #94a3b8; --low-bg:  #212a36; --low-line:  #37445a;
-    --ok:   #4ade80; --ok-bg:   #10291a;
+    --crit: #f87171;
+    --crit-bg: #341313;
+    --crit-line: #5c2020;
+    --high: #fb923c;
+    --high-bg: #33200f;
+    --high-line: #5c3a1c;
+    --med: #fbbf24;
+    --med-bg: #33290d;
+    --med-line: #5c4a1c;
+    --low: #94a3b8;
+    --low-bg: #212a36;
+    --low-line: #37445a;
+    --ok: #4ade80;
+    --ok-bg: #10291a;
   }
 
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  * {
+    box-sizing: border-box;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
   body {
     margin: 0;
     background: var(--bg);
@@ -78,10 +115,19 @@
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
   }
-  code, .mono { font-family: var(--mono); }
-  a { color: var(--accent-ink); }
+  code,
+  .mono {
+    font-family: var(--mono);
+  }
+  a {
+    color: var(--accent-ink);
+  }
 
-  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px 96px; }
+  .wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 20px 96px;
+  }
 
   /* ---------- masthead ---------- */
   header.mast {
@@ -112,7 +158,10 @@
     font-size: 13px;
     margin: 0 0 26px;
   }
-  .meta b { color: var(--ink-soft); font-weight: 600; }
+  .meta b {
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
 
   /* ---------- severity tally ---------- */
   .tally {
@@ -141,14 +190,26 @@
     color: var(--ink-faint);
     margin-top: 6px;
   }
-  .tally .c .n { color: var(--crit); }
-  .tally .h .n { color: var(--high); }
-  .tally .m .n { color: var(--med); }
-  .tally .lw .n { color: var(--low); }
-  .tally .ok .n { color: var(--ok); }
+  .tally .c .n {
+    color: var(--crit);
+  }
+  .tally .h .n {
+    color: var(--high);
+  }
+  .tally .m .n {
+    color: var(--med);
+  }
+  .tally .lw .n {
+    color: var(--low);
+  }
+  .tally .ok .n {
+    color: var(--ok);
+  }
 
   /* ---------- sections ---------- */
-  section { margin-top: 44px; }
+  section {
+    margin-top: 44px;
+  }
   .kicker {
     font-family: var(--mono);
     font-size: 11.5px;
@@ -171,7 +232,10 @@
     margin: 26px 0 8px;
     font-weight: 700;
   }
-  p.lede { font-size: 16px; color: var(--ink-soft); }
+  p.lede {
+    font-size: 16px;
+    color: var(--ink-soft);
+  }
 
   /* ---------- severity chips ---------- */
   .chip {
@@ -187,11 +251,31 @@
     white-space: nowrap;
     vertical-align: middle;
   }
-  .chip.crit { color: var(--crit); background: var(--crit-bg); border-color: var(--crit-line); }
-  .chip.high { color: var(--high); background: var(--high-bg); border-color: var(--high-line); }
-  .chip.med  { color: var(--med);  background: var(--med-bg);  border-color: var(--med-line); }
-  .chip.low  { color: var(--low);  background: var(--low-bg);  border-color: var(--low-line); }
-  .chip.ok   { color: var(--ok);   background: var(--ok-bg);   border-color: var(--ok); }
+  .chip.crit {
+    color: var(--crit);
+    background: var(--crit-bg);
+    border-color: var(--crit-line);
+  }
+  .chip.high {
+    color: var(--high);
+    background: var(--high-bg);
+    border-color: var(--high-line);
+  }
+  .chip.med {
+    color: var(--med);
+    background: var(--med-bg);
+    border-color: var(--med-line);
+  }
+  .chip.low {
+    color: var(--low);
+    background: var(--low-bg);
+    border-color: var(--low-line);
+  }
+  .chip.ok {
+    color: var(--ok);
+    background: var(--ok-bg);
+    border-color: var(--ok);
+  }
 
   /* ---------- finding cards ---------- */
   .find {
@@ -202,17 +286,28 @@
     padding: 14px 16px 13px;
     margin: 12px 0;
   }
-  .find.crit { border-left-color: var(--crit); }
-  .find.high { border-left-color: var(--high); }
-  .find.med  { border-left-color: var(--med); }
-  .find.low  { border-left-color: var(--low); }
+  .find.crit {
+    border-left-color: var(--crit);
+  }
+  .find.high {
+    border-left-color: var(--high);
+  }
+  .find.med {
+    border-left-color: var(--med);
+  }
+  .find.low {
+    border-left-color: var(--low);
+  }
   .find .top {
     display: flex;
     align-items: baseline;
     gap: 10px;
     flex-wrap: wrap;
   }
-  .find .t { font-weight: 700; font-size: 15px; }
+  .find .t {
+    font-weight: 700;
+    font-size: 15px;
+  }
   .find .ev {
     font-family: var(--mono);
     font-size: 12px;
@@ -223,13 +318,34 @@
     padding: 1px 7px;
     white-space: nowrap;
   }
-  .find p { margin: 8px 0 0; font-size: 14px; color: var(--ink-soft); }
-  .find p b { color: var(--ink); }
+  .find p {
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .find p b {
+    color: var(--ink);
+  }
 
   /* ---------- tables ---------- */
-  .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
-  table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 13.5px; }
-  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .scroll {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 620px;
+    font-size: 13.5px;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
   th {
     font-family: var(--mono);
     font-size: 11px;
@@ -240,8 +356,15 @@
     position: sticky;
     top: 0;
   }
-  tr:last-child td { border-bottom: none; }
-  td code { font-size: 12px; background: var(--surface-2); border-radius: 4px; padding: 1px 5px; }
+  tr:last-child td {
+    border-bottom: none;
+  }
+  td code {
+    font-size: 12px;
+    background: var(--surface-2);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
 
   /* ---------- exec summary callout ---------- */
   .exec {
@@ -266,12 +389,25 @@
     padding: 6px 12px;
     margin-bottom: 12px;
   }
-  .exec p { margin: 0 0 12px; }
-  .exec p:last-child { margin-bottom: 0; }
+  .exec p {
+    margin: 0 0 12px;
+  }
+  .exec p:last-child {
+    margin-bottom: 0;
+  }
 
-  ul.clean { margin: 8px 0 0; padding-left: 20px; }
-  ul.clean li { margin: 5px 0; font-size: 14px; color: var(--ink-soft); }
-  ul.clean li b { color: var(--ink); }
+  ul.clean {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  ul.clean li {
+    margin: 5px 0;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  ul.clean li b {
+    color: var(--ink);
+  }
 
   .note {
     font-size: 12.5px;
@@ -282,28 +418,49 @@
   }
 
   @media (max-width: 560px) {
-    header.mast { padding-top: 40px; }
-    .exec { padding: 16px; }
+    header.mast {
+      padding-top: 40px;
+    }
+    .exec {
+      padding: 16px;
+    }
   }
 </style>
 
 <div class="wrap">
-
   <header class="mast">
     <p class="eyebrow">Multi-Disciplinary Engineering Audit</p>
     <h1>SMB Back Office — Diagnostic Report</h1>
     <div class="meta">
       <span><b>Scope</b>&nbsp; Software · AI/ML · UI/UX</span>
       <span><b>Date</b>&nbsp; 2026-08-16</span>
-      <span><b>Stack</b>&nbsp; Express · tRPC · Drizzle/MySQL · React 19 · Manus template</span>
+      <span
+        ><b>Stack</b>&nbsp; Express · tRPC · Drizzle/MySQL · React 19 · Manus
+        template</span
+      >
     </div>
 
     <div class="tally">
-      <div class="cell c"><div class="n">1</div><div class="l">Critical</div></div>
-      <div class="cell h"><div class="n">13</div><div class="l">High</div></div>
-      <div class="cell m"><div class="n">25</div><div class="l">Medium</div></div>
-      <div class="cell lw"><div class="n">14</div><div class="l">Low</div></div>
-      <div class="cell ok"><div class="n">62/65</div><div class="l">Tests (local)</div></div>
+      <div class="cell c">
+        <div class="n">1</div>
+        <div class="l">Critical</div>
+      </div>
+      <div class="cell h">
+        <div class="n">13</div>
+        <div class="l">High</div>
+      </div>
+      <div class="cell m">
+        <div class="n">25</div>
+        <div class="l">Medium</div>
+      </div>
+      <div class="cell lw">
+        <div class="n">14</div>
+        <div class="l">Low</div>
+      </div>
+      <div class="cell ok">
+        <div class="n">62/65</div>
+        <div class="l">Tests (local)</div>
+      </div>
     </div>
   </header>
 
@@ -312,10 +469,43 @@
     <p class="kicker">01 · Executive Summary</p>
     <h2>The foundation is sound; the finish is not.</h2>
     <div class="exec">
-      <span class="verdict">⚠ CONDITIONALLY PRODUCTION-READY — 3 blockers</span>
-      <p>This is a well-archi<span>tect</span>ured multi-tenant back-office with genuine strengths: a clean tenant-isolation boundary in <code>server/db.ts</code>, parameterized SQL throughout, strict Zod re-validation of LLM output, real CSV/Excel/PDF export, security overrides pinned in the workspace, and a green TypeScript build with <b>0 known production dependency vulnerabilities</b>. None of that is in dispute.</p>
-      <p>But the delivery is undermined by three systemic problems. <b>(1)</b> A <b>Critical one-line regex bug</b> (<code>Home.tsx:278</code>) silently disables the document <i>edit</i> Save button for every real amount. <b>(2)</b> The test suite is <b>environment-dependent</b> — 62/65 pass locally; 3 fail without Manus-injected <code>DATABASE_URL</code>/<code>JWT_SECRET</code>, contradicting the documented "64 tests PASS", and there is <b>no CI</b> to catch regressions. <b>(3)</b> The documentation overstates readiness: i18n is ~40% real (three full modules are French-only), the "a11y scan" is a focus-order trace with <b>88% of controls lacking accessible names</b>, the dashboard renders fabricated metrics, and the Appointments module ships as an inert mock.</p>
-      <p>Security posture has two genuinely dangerous gaps — a <b>SameSite=None session cookie with no CSRF defense</b> and a <b>1-year bearer token mirrored into <code>sessionStorage</code></b> — plus a data-integrity hole: <b>zero foreign keys</b> and an interaction write path that never verifies client ownership, enabling cross-tenant writes. The AI layer has <b>no <code>max_tokens</code>, no input bounds, no usage tracking</b>, leaving cost and abuse unbounded. None of these are architectural; nearly all are fixable in days, not weeks.</p>
+      <span class="verdict"
+        >⚠ CONDITIONALLY PRODUCTION-READY — 3 blockers</span
+      >
+      <p>
+        This is a well-archi<span>tect</span>ured multi-tenant back-office with
+        genuine strengths: a clean tenant-isolation boundary in
+        <code>server/db.ts</code>, parameterized SQL throughout, strict Zod
+        re-validation of LLM output, real CSV/Excel/PDF export, security
+        overrides pinned in the workspace, and a green TypeScript build with
+        <b>0 known production dependency vulnerabilities</b>. None of that is in
+        dispute.
+      </p>
+      <p>
+        But the delivery is undermined by three systemic problems. <b>(1)</b> A
+        <b>Critical one-line regex bug</b> (<code>Home.tsx:278</code>) silently
+        disables the document <i>edit</i> Save button for every real amount.
+        <b>(2)</b> The test suite is <b>environment-dependent</b> — 62/65 pass
+        locally; 3 fail without Manus-injected
+        <code>DATABASE_URL</code>/<code>JWT_SECRET</code>, contradicting the
+        documented "64 tests PASS", and there is <b>no CI</b> to catch
+        regressions. <b>(3)</b> The documentation overstates readiness: i18n is
+        ~40% real (three full modules are French-only), the "a11y scan" is a
+        focus-order trace with <b>88% of controls lacking accessible names</b>,
+        the dashboard renders fabricated metrics, and the Appointments module
+        ships as an inert mock.
+      </p>
+      <p>
+        Security posture has two genuinely dangerous gaps — a
+        <b>SameSite=None session cookie with no CSRF defense</b> and a
+        <b>1-year bearer token mirrored into <code>sessionStorage</code></b> —
+        plus a data-integrity hole: <b>zero foreign keys</b> and an interaction
+        write path that never verifies client ownership, enabling cross-tenant
+        writes. The AI layer has
+        <b>no <code>max_tokens</code>, no input bounds, no usage tracking</b>,
+        leaving cost and abuse unbounded. None of these are architectural;
+        nearly all are fixable in days, not weeks.
+      </p>
     </div>
   </section>
 
@@ -323,88 +513,282 @@
   <section id="swe">
     <p class="kicker">02 · Domain A</p>
     <h2>Software Engineering Assessment</h2>
-    <p class="lede">Architecture, security, API design, database, testing, and DevOps.</p>
+    <p class="lede">
+      Architecture, security, API design, database, testing, and DevOps.
+    </p>
 
     <h3>Security &amp; sessions</h3>
     <div class="find high">
-      <div class="top"><span class="chip high">High</span><span class="t">SameSite=None cookie enables cross-site CSRF on every mutation</span><span class="ev">server/_core/cookies.ts:45</span></div>
-      <p>The session cookie is <code>sameSite: "none"</code> with no CSRF token and no origin check, so any third-party page can issue authenticated tRPC POSTs. No CORS is configured either — the two settings contradict each other. Fix: <code>sameSite: "lax"</code> (httpBatchLink is same-origin).</p>
+      <div class="top">
+        <span class="chip high">High</span
+        ><span class="t"
+          >SameSite=None cookie enables cross-site CSRF on every mutation</span
+        ><span class="ev">server/_core/cookies.ts:45</span>
+      </div>
+      <p>
+        The session cookie is <code>sameSite: "none"</code> with no CSRF token
+        and no origin check, so any third-party page can issue authenticated
+        tRPC POSTs. No CORS is configured either — the two settings contradict
+        each other. Fix: <code>sameSite: "lax"</code> (httpBatchLink is
+        same-origin).
+      </p>
     </div>
     <div class="find high">
-      <div class="top"><span class="chip high">High</span><span class="t">1-year bearer token mirrored into sessionStorage → XSS ⇒ full session theft</span><span class="ev">server/_core/sdk.ts:266 · client/src/main.tsx:50</span></div>
-      <p><code>Authorization: Bearer</code> is accepted as a session, and the client reads a 1-year JWT from <code>sessionStorage("manus-cookie")</code> and sends it as a header. Any XSS exfiltrates a year-long credential, and the header leaks through proxies/logs unlike an httpOnly cookie.</p>
+      <div class="top">
+        <span class="chip high">High</span
+        ><span class="t"
+          >1-year bearer token mirrored into sessionStorage → XSS ⇒ full session
+          theft</span
+        ><span class="ev"
+          >server/_core/sdk.ts:266 · client/src/main.tsx:50</span
+        >
+      </div>
+      <p>
+        <code>Authorization: Bearer</code> is accepted as a session, and the
+        client reads a 1-year JWT from
+        <code>sessionStorage("manus-cookie")</code> and sends it as a header.
+        Any XSS exfiltrates a year-long credential, and the header leaks through
+        proxies/logs unlike an httpOnly cookie.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">1-year sessions with no revocation or rotation</span><span class="ev">server/_core/oauth.ts:79</span></div>
-      <p>HS256 JWT with <code>maxAge: ONE_YEAR_MS</code> and no <code>jti</code>/store; logout only clears the cookie client-side, so a stolen token stays valid 365 days.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t">1-year sessions with no revocation or rotation</span
+        ><span class="ev">server/_core/oauth.ts:79</span>
+      </div>
+      <p>
+        HS256 JWT with <code>maxAge: ONE_YEAR_MS</code> and no
+        <code>jti</code>/store; logout only clears the cookie client-side, so a
+        stolen token stays valid 365 days.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">Empty <code>JWT_SECRET</code> accepted at startup</span><span class="ev">server/_core/env.ts:3</span></div>
-      <p><code>cookieSecret: process.env.JWT_SECRET ?? ""</code> would sign/verify with an empty key; there is no fail-fast. This is exactly what turns the local test suite red (see Testing).</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t">Empty <code>JWT_SECRET</code> accepted at startup</span
+        ><span class="ev">server/_core/env.ts:3</span>
+      </div>
+      <p>
+        <code>cookieSecret: process.env.JWT_SECRET ?? ""</code> would
+        sign/verify with an empty key; there is no fail-fast. This is exactly
+        what turns the local test suite red (see Testing).
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t"><code>Secure</code> flag trusts <code>X-Forwarded-Proto</code> without <code>trust proxy</code></span><span class="ev">server/_core/cookies.ts:11</span></div>
-      <p>Any client can assert the header and influence the cookie's <code>Secure</code> flag; Express has no <code>trust proxy</code> set.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t"
+          ><code>Secure</code> flag trusts
+          <code>X-Forwarded-Proto</code> without <code>trust proxy</code></span
+        ><span class="ev">server/_core/cookies.ts:11</span>
+      </div>
+      <p>
+        Any client can assert the header and influence the cookie's
+        <code>Secure</code> flag; Express has no <code>trust proxy</code> set.
+      </p>
     </div>
     <div class="find low">
-      <div class="top"><span class="chip low">Low</span><span class="t">Auth errors swallowed; OAuth state cookie planted via JS</span><span class="ev">server/_core/context.ts:16 · client/src/const.ts:21</span></div>
-      <p><code>catch { user = null }</code> makes a DB outage indistinguishable from anonymous (no bypass — <code>protectedProcedure</code> still blocks — but weak telemetry). The <code>__Host-oauth_state</code> nonce works but is set from script.</p>
+      <div class="top">
+        <span class="chip low">Low</span
+        ><span class="t"
+          >Auth errors swallowed; OAuth state cookie planted via JS</span
+        ><span class="ev"
+          >server/_core/context.ts:16 · client/src/const.ts:21</span
+        >
+      </div>
+      <p>
+        <code>catch { user = null }</code> makes a DB outage indistinguishable
+        from anonymous (no bypass — <code>protectedProcedure</code> still blocks
+        — but weak telemetry). The <code>__Host-oauth_state</code> nonce works
+        but is set from script.
+      </p>
     </div>
 
     <h3>Database &amp; data integrity</h3>
     <div class="find high">
-      <div class="top"><span class="chip high">High</span><span class="t">Zero foreign keys / cascades; interaction write never verifies client ownership</span><span class="ev">drizzle/schema.ts · server/db.ts:452</span></div>
-      <p>Every child table uses a bare <code>int("clientId")</code> with no <code>.references()</code>. <code>deleteClient</code> orphans interactions/documents/audit logs, and <code>addInteraction</code> inserts <code>input.clientId</code> without checking it belongs to <code>ownerId</code> — a <b>cross-tenant write</b>: one tenant can attach interactions/audit rows to another tenant's client. Only the read paths are owner-filtered.</p>
+      <div class="top">
+        <span class="chip high">High</span
+        ><span class="t"
+          >Zero foreign keys / cascades; interaction write never verifies client
+          ownership</span
+        ><span class="ev">drizzle/schema.ts · server/db.ts:452</span>
+      </div>
+      <p>
+        Every child table uses a bare <code>int("clientId")</code> with no
+        <code>.references()</code>. <code>deleteClient</code> orphans
+        interactions/documents/audit logs, and
+        <code>addInteraction</code> inserts <code>input.clientId</code> without
+        checking it belongs to <code>ownerId</code> — a
+        <b>cross-tenant write</b>: one tenant can attach interactions/audit rows
+        to another tenant's client. Only the read paths are owner-filtered.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t"><code>importCsv</code> non-atomic end-to-end; N+1 anomaly inserts</span><span class="ev">server/routers.ts:213</span></div>
-      <p>The batch insert itself is transactional, but the subsequent <code>for…of await createAnomaly(...)</code> loop runs outside it — a partial failure leaves inconsistent state, and up to 5,000 single inserts run sequentially.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t"
+          ><code>importCsv</code> non-atomic end-to-end; N+1 anomaly
+          inserts</span
+        ><span class="ev">server/routers.ts:213</span>
+      </div>
+      <p>
+        The batch insert itself is transactional, but the subsequent
+        <code>for…of await createAnomaly(...)</code> loop runs outside it — a
+        partial failure leaves inconsistent state, and up to 5,000 single
+        inserts run sequentially.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">Silent degradation when the DB is missing</span><span class="ev">server/db.ts:22</span></div>
-      <p><code>getDb()</code> returns <code>null</code> and read helpers return empty arrays instead of erroring, so a dashboard silently reports zeros with no signal to the owner.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t">Silent degradation when the DB is missing</span
+        ><span class="ev">server/db.ts:22</span>
+      </div>
+      <p>
+        <code>getDb()</code> returns <code>null</code> and read helpers return
+        empty arrays instead of erroring, so a dashboard silently reports zeros
+        with no signal to the owner.
+      </p>
     </div>
     <div class="find low">
-      <div class="top"><span class="chip low">Low</span><span class="t">No SQL injection (verified) — but missing index and minor N+1</span><span class="ev">server/db.ts:84 · drizzle/schema.ts:23</span></div>
-      <p>All raw <code>sql</code> templates are parameterized. Gaps: no index on <code>users.scheduleCronTaskUid</code> (cron callback does a scan) and select-then-write doubling in interaction helpers.</p>
+      <div class="top">
+        <span class="chip low">Low</span
+        ><span class="t"
+          >No SQL injection (verified) — but missing index and minor N+1</span
+        ><span class="ev">server/db.ts:84 · drizzle/schema.ts:23</span>
+      </div>
+      <p>
+        All raw <code>sql</code> templates are parameterized. Gaps: no index on
+        <code>users.scheduleCronTaskUid</code> (cron callback does a scan) and
+        select-then-write doubling in interaction helpers.
+      </p>
     </div>
 
     <h3>API surface, storage &amp; error handling</h3>
     <div class="find high">
-      <div class="top"><span class="chip high">High</span><span class="t">No rate limiting anywhere — LLM and import endpoints are an open cost/DoS vector</span><span class="ev">server/ (grep: none)</span></div>
-      <p>Zero hits for rate limiting across the server. Unbounded <code>assistant.chat</code> / <code>askBusinessData</code> / <code>documents.analyze</code> calls plus 5,000-row imports are directly abusable.</p>
+      <div class="top">
+        <span class="chip high">High</span
+        ><span class="t"
+          >No rate limiting anywhere — LLM and import endpoints are an open
+          cost/DoS vector</span
+        ><span class="ev">server/ (grep: none)</span>
+      </div>
+      <p>
+        Zero hits for rate limiting across the server. Unbounded
+        <code>assistant.chat</code> / <code>askBusinessData</code> /
+        <code>documents.analyze</code> calls plus 5,000-row imports are directly
+        abusable.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">Raw <code>Error</code> surfaces French strings as <code>INTERNAL_SERVER_ERROR</code></span><span class="ev">server/routers.ts:150 · server/db.ts:309</span></div>
-      <p>tRPC wraps unknown errors as 500s but passes the message through, so clients can't distinguish validation from server failure. Error taxonomy is inconsistent (<code>TRPCError</code> vs <code>HttpError</code> vs plain <code>Error</code>).</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t"
+          >Raw <code>Error</code> surfaces French strings as
+          <code>INTERNAL_SERVER_ERROR</code></span
+        ><span class="ev">server/routers.ts:150 · server/db.ts:309</span>
+      </div>
+      <p>
+        tRPC wraps unknown errors as 500s but passes the message through, so
+        clients can't distinguish validation from server failure. Error taxonomy
+        is inconsistent (<code>TRPCError</code> vs <code>HttpError</code> vs
+        plain <code>Error</code>).
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">Cron digest endpoint is replayable and carries the user's session token</span><span class="ev">server/_core/index.ts:58 · heartbeat.ts:77</span></div>
-      <p><code>scheduleWeeklyDigest</code> extracts the live session cookie and hands it to <code>createHeartbeatJob</code>, which forwards it as a header; no nonce/idempotency on the callback, and the response leaks <code>ownerId</code>. An external caller can't forge it (needs a <code>cron_</code> JWT), but a token leak = impersonation.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t"
+          >Cron digest endpoint is replayable and carries the user's session
+          token</span
+        ><span class="ev">server/_core/index.ts:58 · heartbeat.ts:77</span>
+      </div>
+      <p>
+        <code>scheduleWeeklyDigest</code> extracts the live session cookie and
+        hands it to <code>createHeartbeatJob</code>, which forwards it as a
+        header; no nonce/idempotency on the callback, and the response leaks
+        <code>ownerId</code>. An external caller can't forge it (needs a
+        <code>cron_</code> JWT), but a token leak = impersonation.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">Unauthenticated storage proxy is an IDOR on uploaded objects</span><span class="ev">server/_core/storageProxy.ts:5</span></div>
-      <p><code>/manus-storage/{key}</code> has no auth and no owner scoping; anyone who learns a key (only an 8-char suffix) gets a presigned URL. No SSRF (fixed Forge target), and no upload size/MIME validation.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t"
+          >Unauthenticated storage proxy is an IDOR on uploaded objects</span
+        ><span class="ev">server/_core/storageProxy.ts:5</span>
+      </div>
+      <p>
+        <code>/manus-storage/{key}</code> has no auth and no owner scoping;
+        anyone who learns a key (only an 8-char suffix) gets a presigned URL. No
+        SSRF (fixed Forge target), and no upload size/MIME validation.
+      </p>
     </div>
 
     <h3>DevOps &amp; testing</h3>
     <div class="find high">
-      <div class="top"><span class="chip high">High</span><span class="t">No CI, no Dockerfile, no e2e, no lint script</span><span class="ev">package.json:6</span></div>
-      <p>Only <code>dev/build/start/check/format/test/db:push</code>. No GitHub Actions, no container, no graceful shutdown (<code>SIGTERM</code> unhandled), and the health check is a stub that never touches the DB.</p>
+      <div class="top">
+        <span class="chip high">High</span
+        ><span class="t">No CI, no Dockerfile, no e2e, no lint script</span
+        ><span class="ev">package.json:6</span>
+      </div>
+      <p>
+        Only <code>dev/build/start/check/format/test/db:push</code>. No GitHub
+        Actions, no container, no graceful shutdown (<code>SIGTERM</code>
+        unhandled), and the health check is a stub that never touches the DB.
+      </p>
     </div>
     <div class="find high">
-      <div class="top"><span class="chip high">High</span><span class="t">Test suite is environment-dependent — red outside the Manus sandbox</span><span class="ev">server/auth.logout.test.ts · server/transactionImport.test.ts</span></div>
-      <p><b>Verified by running it:</b> 62/65 pass locally; 3 fail — two from an empty <code>JWT_SECRET</code> (jose "Zero-length key") and one from a missing <code>DATABASE_URL</code> ("Database unavailable", <code>db.ts:405</code>). Tests hit a real DB with no env guard or fixtures. The documented "64 tests PASS" holds only with platform-injected env, so <b>green is not reproducible on a fresh checkout</b> — and with no CI, nothing enforces it.</p>
+      <div class="top">
+        <span class="chip high">High</span
+        ><span class="t"
+          >Test suite is environment-dependent — red outside the Manus
+          sandbox</span
+        ><span class="ev"
+          >server/auth.logout.test.ts · server/transactionImport.test.ts</span
+        >
+      </div>
+      <p>
+        <b>Verified by running it:</b> 62/65 pass locally; 3 fail — two from an
+        empty <code>JWT_SECRET</code> (jose "Zero-length key") and one from a
+        missing <code>DATABASE_URL</code> ("Database unavailable",
+        <code>db.ts:405</code>). Tests hit a real DB with no env guard or
+        fixtures. The documented "64 tests PASS" holds only with
+        platform-injected env, so
+        <b>green is not reproducible on a fresh checkout</b> — and with no CI,
+        nothing enforces it.
+      </p>
     </div>
     <div class="find low">
-      <div class="top"><span class="chip low">Low</span><span class="t">Console-only logging; sync file writes in dev path</span><span class="ev">server/_core/*.ts · vite.config.ts:52</span></div>
-      <p>No structured logging or request IDs; the Vite debug collector does synchronous <code>appendFileSync</code> per log batch in the dev request path.</p>
+      <div class="top">
+        <span class="chip low">Low</span
+        ><span class="t"
+          >Console-only logging; sync file writes in dev path</span
+        ><span class="ev">server/_core/*.ts · vite.config.ts:52</span>
+      </div>
+      <p>
+        No structured logging or request IDs; the Vite debug collector does
+        synchronous <code>appendFileSync</code> per log batch in the dev request
+        path.
+      </p>
     </div>
 
     <h3>Code organization</h3>
     <div class="find low">
-      <div class="top"><span class="chip low">Low</span><span class="t">Monolith router and duplicated logic</span><span class="ev">server/routers.ts (249L)</span></div>
-      <p>~12 inline Zod schemas mixed with hoisted ones; <code>resolvePeriod</code> duplicated and <code>"12m"</code> computed as 365 days; error strings repeated across <code>db.ts</code>; <code>parseDocumentAnalysis</code> double-serializes; <code>adminProcedure</code> exists but is only used once (unfinished RBAC).</p>
+      <div class="top">
+        <span class="chip low">Low</span
+        ><span class="t">Monolith router and duplicated logic</span
+        ><span class="ev">server/routers.ts (249L)</span>
+      </div>
+      <p>
+        ~12 inline Zod schemas mixed with hoisted ones;
+        <code>resolvePeriod</code> duplicated and <code>"12m"</code> computed as
+        365 days; error strings repeated across <code>db.ts</code>;
+        <code>parseDocumentAnalysis</code> double-serializes;
+        <code>adminProcedure</code> exists but is only used once (unfinished
+        RBAC).
+      </p>
     </div>
   </section>
 
@@ -412,68 +796,212 @@
   <section id="ai">
     <p class="kicker">03 · Domain B</p>
     <h2>AI / ML Evaluation</h2>
-    <p class="lede">Model integration, prompt engineering, cost control, monitoring, and data pipelines.</p>
+    <p class="lede">
+      Model integration, prompt engineering, cost control, monitoring, and data
+      pipelines.
+    </p>
 
     <h3>Input &amp; prompt safety</h3>
     <div class="find high">
-      <div class="top"><span class="chip high">High</span><span class="t">Unbounded assistant input — messages, content, and question have no limits</span><span class="ev">server/routers.ts:221</span></div>
-      <p><code>messages: z.array(…)</code> has no <code>.max()</code>, no per-content length cap, and <code>question</code> has no upper bound — combined with a <code>50mb</code> Express body limit. The client re-sends full history each turn, so payload grows linearly. This is an unbounded token-cost and DoS vector.</p>
+      <div class="top">
+        <span class="chip high">High</span
+        ><span class="t"
+          >Unbounded assistant input — messages, content, and question have no
+          limits</span
+        ><span class="ev">server/routers.ts:221</span>
+      </div>
+      <p>
+        <code>messages: z.array(…)</code> has no <code>.max()</code>, no
+        per-content length cap, and <code>question</code> has no upper bound —
+        combined with a <code>50mb</code> Express body limit. The client
+        re-sends full history each turn, so payload grows linearly. This is an
+        unbounded token-cost and DoS vector.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">Prompt-injection surface in chat and document analysis</span><span class="ev">server/routers.ts:225 · :155</span></div>
-      <p>User <code>question</code> and fully client-controlled history are spliced after the anti-hallucination system prompt with no delimiter; <code>documents.analyze</code> embeds up to 10,000 chars of <code>description</code> verbatim into the extraction prompt. Grounded metrics limit damage, but injection is trivially honored.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t"
+          >Prompt-injection surface in chat and document analysis</span
+        ><span class="ev">server/routers.ts:225 · :155</span>
+      </div>
+      <p>
+        User <code>question</code> and fully client-controlled history are
+        spliced after the anti-hallucination system prompt with no delimiter;
+        <code>documents.analyze</code> embeds up to 10,000 chars of
+        <code>description</code> verbatim into the extraction prompt. Grounded
+        metrics limit damage, but injection is trivially honored.
+      </p>
     </div>
 
     <h3>Cost &amp; token management</h3>
     <div class="find high">
-      <div class="top"><span class="chip high">High</span><span class="t">No <code>max_tokens</code>, no model pinning, no usage tracking anywhere</span><span class="ev">server/_core/llm.ts:63</span></div>
-      <p>None of the five call sites pass <code>max_tokens</code> or <code>model</code> even though <code>invokeLLM</code> supports both; Forge's server-side default decides, so behavior and cost can silently change. <code>usage</code> is returned but never read or logged. No caching — repeat questions re-bill full history.</p>
+      <div class="top">
+        <span class="chip high">High</span
+        ><span class="t"
+          >No <code>max_tokens</code>, no model pinning, no usage tracking
+          anywhere</span
+        ><span class="ev">server/_core/llm.ts:63</span>
+      </div>
+      <p>
+        None of the five call sites pass <code>max_tokens</code> or
+        <code>model</code> even though <code>invokeLLM</code> supports both;
+        Forge's server-side default decides, so behavior and cost can silently
+        change. <code>usage</code> is returned but never read or logged. No
+        caching — repeat questions re-bill full history.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">Unbounded row fetch feeding AI procedures</span><span class="ev">server/db.ts:277</span></div>
-      <p><code>listTransactionsByPeriod</code> has no LIMIT; digest/assistant fetch every transaction in period into memory before slicing. Memory grows per request even though the prompt payload is capped.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t">Unbounded row fetch feeding AI procedures</span
+        ><span class="ev">server/db.ts:277</span>
+      </div>
+      <p>
+        <code>listTransactionsByPeriod</code> has no LIMIT; digest/assistant
+        fetch every transaction in period into memory before slicing. Memory
+        grows per request even though the prompt payload is capped.
+      </p>
     </div>
 
     <h3>Output validation &amp; fallbacks</h3>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t"><code>String(content)</code> coerces unvalidated multimodal content</span><span class="ev">server/routers.ts:209</span></div>
-      <p>If Forge returns content as an array, <code>String(…)</code> yields <code>"[object Object]"</code> and returns it as a valid answer; the <code>?? fallback</code> never fires. <code>chat</code> skips even that and returns raw content. Only <code>documents.analyze</code> has proper strict-schema + Zod + try/catch + notification.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t"
+          ><code>String(content)</code> coerces unvalidated multimodal
+          content</span
+        ><span class="ev">server/routers.ts:209</span>
+      </div>
+      <p>
+        If Forge returns content as an array, <code>String(…)</code> yields
+        <code>"[object Object]"</code> and returns it as a valid answer; the
+        <code>?? fallback</code> never fires. <code>chat</code> skips even that
+        and returns raw content. Only <code>documents.analyze</code> has proper
+        strict-schema + Zod + try/catch + notification.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">"Weekly" digest is actually lifetime — silent financial correctness bug</span><span class="ev">server/_core/index.ts:41</span></div>
-      <p><b>Verified:</b> <code>weeklyOwnerDigest</code> calls <code>listTransactions(owner.id)</code> with no period filter, so the "Résumé hebdomadaire" reports <b>all-time</b> P&amp;L. It is otherwise deterministic (no LLM), returns 500 with no owner notification on failure, and <code>cron</code> is not format-validated. Wrong money figures shown to owners.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t"
+          >"Weekly" digest is actually lifetime — silent financial correctness
+          bug</span
+        ><span class="ev">server/_core/index.ts:41</span>
+      </div>
+      <p>
+        <b>Verified:</b> <code>weeklyOwnerDigest</code> calls
+        <code>listTransactions(owner.id)</code> with no period filter, so the
+        "Résumé hebdomadaire" reports <b>all-time</b> P&amp;L. It is otherwise
+        deterministic (no LLM), returns 500 with no owner notification on
+        failure, and <code>cron</code> is not format-validated. Wrong money
+        figures shown to owners.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">Most AI procedures throw raw errors; only <code>analyze</code> degrades gracefully</span><span class="ev">server/routers.ts:235</span></div>
-      <p><code>weeklySummary</code>/<code>askBusinessData</code>/<code>chat</code>/<code>categorize</code> propagate upstream LLM error text (after up to 5 retries) straight to the client, which surfaces <code>error.message</code> verbatim — potential detail leak.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t"
+          >Most AI procedures throw raw errors; only
+          <code>analyze</code> degrades gracefully</span
+        ><span class="ev">server/routers.ts:235</span>
+      </div>
+      <p>
+        <code>weeklySummary</code
+        >/<code>askBusinessData</code>/<code>chat</code>/<code>categorize</code>
+        propagate upstream LLM error text (after up to 5 retries) straight to
+        the client, which surfaces <code>error.message</code> verbatim —
+        potential detail leak.
+      </p>
     </div>
 
     <h3>Monitoring, eval &amp; data pipeline</h3>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">Zero LLM observability and no eval harness</span><span class="ev">server/_core/llm.ts:323</span></div>
-      <p>Only <code>console.warn</code> on retries; no latency, model id, finish_reason, or token-usage metrics. No golden tests for analyze/categorize/summary output quality — nothing guards against prompt regressions.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t">Zero LLM observability and no eval harness</span
+        ><span class="ev">server/_core/llm.ts:323</span>
+      </div>
+      <p>
+        Only <code>console.warn</code> on retries; no latency, model id,
+        finish_reason, or token-usage metrics. No golden tests for
+        analyze/categorize/summary output quality — nothing guards against
+        prompt regressions.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">Fingerprint includes <code>category</code> → dedupe bypass</span><span class="ev">shared/transactionFingerprint.ts:20</span></div>
-      <p>SHA-256 over <code>description|amount|date|category</code> means re-importing the same bank line with a changed category creates a duplicate. <code>externalId</code> is accepted but excluded from the fingerprint; the date drops its time component, collapsing two same-day identical payments.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t"
+          >Fingerprint includes <code>category</code> → dedupe bypass</span
+        ><span class="ev">shared/transactionFingerprint.ts:20</span>
+      </div>
+      <p>
+        SHA-256 over <code>description|amount|date|category</code> means
+        re-importing the same bank line with a changed category creates a
+        duplicate. <code>externalId</code> is accepted but excluded from the
+        fingerprint; the date drops its time component, collapsing two same-day
+        identical payments.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">Anomaly rules are crude hardcoded heuristics</span><span class="ev">shared/business.ts:3</span></div>
-      <p>Duplicate = same description + same amount anywhere in batch (no date window) → every monthly rent double-flags; the <code>≥5000</code> threshold is a magic constant, not per-owner. Every anomaly writes a DB row and notifies the owner — noisy.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t">Anomaly rules are crude hardcoded heuristics</span
+        ><span class="ev">shared/business.ts:3</span>
+      </div>
+      <p>
+        Duplicate = same description + same amount anywhere in batch (no date
+        window) → every monthly rent double-flags; the
+        <code>≥5000</code> threshold is a magic constant, not per-owner. Every
+        anomaly writes a DB row and notifies the owner — noisy.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t"><code>categorize</code> is an exposed, billable, dead endpoint</span><span class="ev">server/routers.ts:237</span></div>
-      <p>Unbounded inputs, output is an unvalidated <code>String(…)</code> with no category-enum check, nothing persists it (<code>transactions.category</code> exists but is never written), and no client calls it.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t"
+          ><code>categorize</code> is an exposed, billable, dead endpoint</span
+        ><span class="ev">server/routers.ts:237</span>
+      </div>
+      <p>
+        Unbounded inputs, output is an unvalidated <code>String(…)</code> with
+        no category-enum check, nothing persists it (<code
+          >transactions.category</code
+        >
+        exists but is never written), and no client calls it.
+      </p>
     </div>
 
     <h3>Ethics, language &amp; unused infra</h3>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">French-locked prompts vs trilingual UI; no financial-advice disclaimer</span><span class="ev">server/routers.ts:154 · shared/i18n.ts</span></div>
-      <p>Every system prompt commands "Réponds en français" and all notification strings are French literals, while i18n supports fr/en/ar with RTL — an EN/AR user gets French AI answers. No "not professional accounting advice" framing anywhere despite confident P&amp;L interpretation.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t"
+          >French-locked prompts vs trilingual UI; no financial-advice
+          disclaimer</span
+        ><span class="ev">server/routers.ts:154 · shared/i18n.ts</span>
+      </div>
+      <p>
+        Every system prompt commands "Réponds en français" and all notification
+        strings are French literals, while i18n supports fr/en/ar with RTL — an
+        EN/AR user gets French AI answers. No "not professional accounting
+        advice" framing anywhere despite confident P&amp;L interpretation.
+      </p>
     </div>
     <div class="find low">
-      <div class="top"><span class="chip low">Low</span><span class="t">Four dead <code>_core</code> modules; PDF export mangles Arabic</span><span class="ev">server/_core/imageGeneration.ts</span></div>
-      <p><code>imageGeneration</code>, <code>voiceTranscription</code>, <code>map</code>, <code>dataApi</code> have zero imports — dead attack/maintenance surface. <code>aiExport</code>'s PDF escaper replaces non-Latin chars with <code>?</code>, degrading Arabic chat exports.</p>
+      <div class="top">
+        <span class="chip low">Low</span
+        ><span class="t"
+          >Four dead <code>_core</code> modules; PDF export mangles Arabic</span
+        ><span class="ev">server/_core/imageGeneration.ts</span>
+      </div>
+      <p>
+        <code>imageGeneration</code>, <code>voiceTranscription</code>,
+        <code>map</code>, <code>dataApi</code> have zero imports — dead
+        attack/maintenance surface. <code>aiExport</code>'s PDF escaper replaces
+        non-Latin chars with <code>?</code>, degrading Arabic chat exports.
+      </p>
     </div>
   </section>
 
@@ -481,60 +1009,204 @@
   <section id="ux">
     <p class="kicker">04 · Domain C</p>
     <h2>UI / UX Analysis</h2>
-    <p class="lede">Flows, accessibility, internationalization, states, responsive, and design-system adherence.</p>
+    <p class="lede">
+      Flows, accessibility, internationalization, states, responsive, and
+      design-system adherence.
+    </p>
 
     <h3>Blocking defect</h3>
     <div class="find crit">
-      <div class="top"><span class="chip crit">Critical</span><span class="t">Broken amount regex disables document <i>edit</i> Save for every real amount</span><span class="ev">client/src/pages/Home.tsx:278</span></div>
-      <p><b>Verified byte-for-byte:</b> the file literally contains <code>/^\\d+(\\.\\d{1,2})?$/</code> — double backslashes that match a literal backslash before <code>d</code>/<code>.</code>. So <code>150.00</code> fails and the Save button in <code>DocumentEditDialog</code> can <b>never</b> enable. The create dialog (:136) uses the correct <code>^\d+(\.\d{1,2})?$</code>, confirming this is an edit-path regression. Document editing is broken.</p>
+      <div class="top">
+        <span class="chip crit">Critical</span
+        ><span class="t"
+          >Broken amount regex disables document <i>edit</i> Save for every real
+          amount</span
+        ><span class="ev">client/src/pages/Home.tsx:278</span>
+      </div>
+      <p>
+        <b>Verified byte-for-byte:</b> the file literally contains
+        <code>/^\\d+(\\.\\d{1,2})?$/</code> — double backslashes that match a
+        literal backslash before <code>d</code>/<code>.</code>. So
+        <code>150.00</code> fails and the Save button in
+        <code>DocumentEditDialog</code> can <b>never</b> enable. The create
+        dialog (:136) uses the correct <code>^\d+(\.\d{1,2})?$</code>,
+        confirming this is an edit-path regression. Document editing is broken.
+      </p>
     </div>
 
     <h3>Internationalization</h3>
     <div class="find high">
-      <div class="top"><span class="chip high">High</span><span class="t">Three full modules are French-only, bypassing <code>t()</code> entirely</span><span class="ev">client/src/pages/Home.tsx:265 · :308 · :311</span></div>
-      <p>Appointments (hardcoded month, weekdays, buttons), Accounting (P&amp;L labels, file picker), and Assistant (period labels, suggested prompts, and the assistant's first greeting) all use literal French. An EN/AR user gets a French greeting and French numbers. The client detail panel, export headers, and dashboard notes are also hardcoded; document <b>filter buttons double as state values</b> (<code>doc.status === "Payée"</code>), so they can't be localized without breaking logic.</p>
+      <div class="top">
+        <span class="chip high">High</span
+        ><span class="t"
+          >Three full modules are French-only, bypassing
+          <code>t()</code> entirely</span
+        ><span class="ev">client/src/pages/Home.tsx:265 · :308 · :311</span>
+      </div>
+      <p>
+        Appointments (hardcoded month, weekdays, buttons), Accounting (P&amp;L
+        labels, file picker), and Assistant (period labels, suggested prompts,
+        and the assistant's first greeting) all use literal French. An EN/AR
+        user gets a French greeting and French numbers. The client detail panel,
+        export headers, and dashboard notes are also hardcoded; document
+        <b>filter buttons double as state values</b> (<code
+          >doc.status === "Payée"</code
+        >), so they can't be localized without breaking logic.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">No RTL logical utilities despite "RTL implémenté" claim</span><span class="ev">client/src/pages/Home.tsx · docs/release-spec-matrix.md</span></div>
-      <p><code>LanguageContext</code> correctly sets <code>dir/lang</code>, but Home uses physical classes (<code>left-3</code>, <code>ml-1</code>, <code>mr-2</code>, <code>border-l-2</code>) that won't mirror — RTL is contradicted for 3 of 6 pages.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t"
+          >No RTL logical utilities despite "RTL implémenté" claim</span
+        ><span class="ev"
+          >client/src/pages/Home.tsx · docs/release-spec-matrix.md</span
+        >
+      </div>
+      <p>
+        <code>LanguageContext</code> correctly sets <code>dir/lang</code>, but
+        Home uses physical classes (<code>left-3</code>, <code>ml-1</code>,
+        <code>mr-2</code>, <code>border-l-2</code>) that won't mirror — RTL is
+        contradicted for 3 of 6 pages.
+      </p>
     </div>
 
     <h3>Accessibility</h3>
     <div class="find high">
-      <div class="top"><span class="chip high">High</span><span class="t">The "a11y scan" artifact measures focus order, not violations</span><span class="ev">docs/a11y-cdp-results.json</span></div>
-      <p>184 lines of tab-order traces with <b>zero axe rules and zero violations array</b> — nothing failed because nothing was tested. Treat "no violations" as "no data". A real axe-core pass is still outstanding.</p>
+      <div class="top">
+        <span class="chip high">High</span
+        ><span class="t"
+          >The "a11y scan" artifact measures focus order, not violations</span
+        ><span class="ev">docs/a11y-cdp-results.json</span>
+      </div>
+      <p>
+        184 lines of tab-order traces with
+        <b>zero axe rules and zero violations array</b> — nothing failed because
+        nothing was tested. Treat "no violations" as "no data". A real axe-core
+        pass is still outstanding.
+      </p>
     </div>
     <div class="find high">
-      <div class="top"><span class="chip high">High</span><span class="t">~88% of audited controls lack accessible names</span><span class="ev">docs/ui-control-audit.json</span></div>
-      <p>Snapshot: 25 controls, only 3 with accessible names, 8 disabled. The condition persists — Home still has 51 <code>&lt;Button&gt;</code> vs 33 <code>aria-label</code>, and client rows are unnamed composite buttons. Selection state is color-only (no <code>aria-pressed</code>/<code>selected</code>); chart tick contrast is borderline (~2.7–4.0:1). Radix dialogs, skip-link, and <code>aria-live</code> on feedback are genuinely good.</p>
+      <div class="top">
+        <span class="chip high">High</span
+        ><span class="t">~88% of audited controls lack accessible names</span
+        ><span class="ev">docs/ui-control-audit.json</span>
+      </div>
+      <p>
+        Snapshot: 25 controls, only 3 with accessible names, 8 disabled. The
+        condition persists — Home still has 51 <code>&lt;Button&gt;</code> vs 33
+        <code>aria-label</code>, and client rows are unnamed composite buttons.
+        Selection state is color-only (no
+        <code>aria-pressed</code>/<code>selected</code>); chart tick contrast is
+        borderline (~2.7–4.0:1). Radix dialogs, skip-link, and
+        <code>aria-live</code> on feedback are genuinely good.
+      </p>
     </div>
 
     <h3>Truthfulness of the interface</h3>
     <div class="find high">
-      <div class="top"><span class="chip high">High</span><span class="t">Dashboard renders fabricated data and two permanently dead sections</span><span class="ev">client/src/pages/Home.tsx:53 · :104</span></div>
-      <p>Deltas like <code>"+12,8 %"</code>, <code>"2 à venir"</code>, <code>"dont 1 en retard"</code> render regardless of real data, and <code>appointments</code>/<code>documents</code> are hardcoded empty arrays — "Prochains rendez-vous" and "Derniers documents" render nothing, forever, with no empty-state copy. For a real owner this is misleading telemetry.</p>
+      <div class="top">
+        <span class="chip high">High</span
+        ><span class="t"
+          >Dashboard renders fabricated data and two permanently dead
+          sections</span
+        ><span class="ev">client/src/pages/Home.tsx:53 · :104</span>
+      </div>
+      <p>
+        Deltas like <code>"+12,8 %"</code>, <code>"2 à venir"</code>,
+        <code>"dont 1 en retard"</code> render regardless of real data, and
+        <code>appointments</code>/<code>documents</code> are hardcoded empty
+        arrays — "Prochains rendez-vous" and "Derniers documents" render
+        nothing, forever, with no empty-state copy. For a real owner this is
+        misleading telemetry.
+      </p>
     </div>
     <div class="find high">
-      <div class="top"><span class="chip high">High</span><span class="t">The entire Appointments module is an inert mock shipped as a nav item</span><span class="ev">client/src/pages/Home.tsx:265</span></div>
-      <p>Today/‹/›/Modifier/Annuler are all disabled, the calendar is a hardcoded June-2026 grid with a fake "3 RDV" chip, and "Nouveau rendez-vous" is disabled with only a <code>title</code> tooltip. A full page is dead but presented as functional. The "6 derniers mois" chart toggle likewise has no affordance.</p>
+      <div class="top">
+        <span class="chip high">High</span
+        ><span class="t"
+          >The entire Appointments module is an inert mock shipped as a nav
+          item</span
+        ><span class="ev">client/src/pages/Home.tsx:265</span>
+      </div>
+      <p>
+        Today/‹/›/Modifier/Annuler are all disabled, the calendar is a hardcoded
+        June-2026 grid with a fake "3 RDV" chip, and "Nouveau rendez-vous" is
+        disabled with only a <code>title</code> tooltip. A full page is dead but
+        presented as functional. The "6 derniers mois" chart toggle likewise has
+        no affordance.
+      </p>
     </div>
 
     <h3>Forms, design system &amp; onboarding</h3>
     <div class="find high">
-      <div class="top"><span class="chip high">High</span><span class="t">react-hook-form/zod installed but unused; silent disabled-submit; native <code>prompt</code>/<code>confirm</code> for destructive actions</span><span class="ev">client/src/pages/Home.tsx:262 · components/ui/form.tsx</span></div>
-      <p><code>useForm</code> appears only inside <code>ui/form.tsx</code> itself — every dialog is a raw <code>useState</code> form with a silently-disabled submit and no inline validation messages. Rename uses <code>window.prompt</code>; three destructive deletes use <code>window.confirm</code> — native, unstyled, un-i18n'd, no undo. <code>ui/alert-dialog.tsx</code> (155 lines) exists but is unused.</p>
+      <div class="top">
+        <span class="chip high">High</span
+        ><span class="t"
+          >react-hook-form/zod installed but unused; silent disabled-submit;
+          native <code>prompt</code>/<code>confirm</code> for destructive
+          actions</span
+        ><span class="ev"
+          >client/src/pages/Home.tsx:262 · components/ui/form.tsx</span
+        >
+      </div>
+      <p>
+        <code>useForm</code> appears only inside <code>ui/form.tsx</code> itself
+        — every dialog is a raw <code>useState</code> form with a
+        silently-disabled submit and no inline validation messages. Rename uses
+        <code>window.prompt</code>; three destructive deletes use
+        <code>window.confirm</code> — native, unstyled, un-i18n'd, no undo.
+        <code>ui/alert-dialog.tsx</code> (155 lines) exists but is unused.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">Design-system drift: raw <code>&lt;select&gt;</code>/<code>&lt;input&gt;</code>, hardcoded hex, no dark variants</span><span class="ev">client/src/pages/Home.tsx:67 · :105</span></div>
-      <p>The 185-line shadcn <code>Select</code> is never used; 9 raw selects + 5 raw inputs are hand-styled. Light-mode hex (<code>#e2e8f0</code>, <code>#0f766e</code>, …) bypass tokens, so charts render light artifacts in dark mode; <code>StatusBadge</code> tones have no <code>dark:</code> variants. Fragile DOM coupling via <code>document.querySelector("#new-client-trigger button")?.click()</code>.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t"
+          >Design-system drift: raw
+          <code>&lt;select&gt;</code>/<code>&lt;input&gt;</code>, hardcoded hex,
+          no dark variants</span
+        ><span class="ev">client/src/pages/Home.tsx:67 · :105</span>
+      </div>
+      <p>
+        The 185-line shadcn <code>Select</code> is never used; 9 raw selects + 5
+        raw inputs are hand-styled. Light-mode hex (<code>#e2e8f0</code>,
+        <code>#0f766e</code>, …) bypass tokens, so charts render light artifacts
+        in dark mode; <code>StatusBadge</code> tones have no
+        <code>dark:</code> variants. Fragile DOM coupling via
+        <code
+          >document.querySelector("#new-client-trigger button")?.click()</code
+        >.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">No onboarding for a zero-data owner; CSV import copy overpromises</span><span class="ev">client/src/pages/Home.tsx:308</span></div>
-      <p>A fresh owner sees "—" values with fake deltas and a single-line empty state. The import says "Déposez un fichier CSV" but has <b>no drag-and-drop</b> — only a hidden file input — and no preview, per-row errors, or template; a parse exception aborts the whole import. The claimed 10&nbsp;MB limit has no client-side check.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t"
+          >No onboarding for a zero-data owner; CSV import copy
+          overpromises</span
+        ><span class="ev">client/src/pages/Home.tsx:308</span>
+      </div>
+      <p>
+        A fresh owner sees "—" values with fake deltas and a single-line empty
+        state. The import says "Déposez un fichier CSV" but has
+        <b>no drag-and-drop</b> — only a hidden file input — and no preview,
+        per-row errors, or template; a parse exception aborts the whole import.
+        The claimed 10&nbsp;MB limit has no client-side check.
+      </p>
     </div>
     <div class="find med">
-      <div class="top"><span class="chip med">Medium</span><span class="t">Six modules in one 316-line file with multi-thousand-char lines</span><span class="ev">client/src/pages/Home.tsx</span></div>
-      <p>Lines 262/305/308/311 are single ~5–10k-char mega-lines — untestable, un-reviewable. Loading/error/empty ternaries are otherwise consistent, and toast coverage is good.</p>
+      <div class="top">
+        <span class="chip med">Medium</span
+        ><span class="t"
+          >Six modules in one 316-line file with multi-thousand-char lines</span
+        ><span class="ev">client/src/pages/Home.tsx</span>
+      </div>
+      <p>
+        Lines 262/305/308/311 are single ~5–10k-char mega-lines — untestable,
+        un-reviewable. Loading/error/empty ternaries are otherwise consistent,
+        and toast coverage is good.
+      </p>
     </div>
   </section>
 
@@ -545,53 +1217,278 @@
     <div class="scroll">
       <table>
         <thead>
-          <tr><th>Sev</th><th>Finding</th><th>Domain</th><th>Evidence</th></tr>
+          <tr>
+            <th>Sev</th>
+            <th>Finding</th>
+            <th>Domain</th>
+            <th>Evidence</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td><span class="chip crit">Crit</span></td><td>Edit-dialog amount regex broken (Save never enables)</td><td>UX</td><td><code>Home.tsx:278</code></td></tr>
-          <tr><td><span class="chip high">High</span></td><td>SameSite=None → CSRF on all mutations</td><td>SWE</td><td><code>cookies.ts:45</code></td></tr>
-          <tr><td><span class="chip high">High</span></td><td>sessionStorage 1-yr bearer → XSS session theft</td><td>SWE</td><td><code>sdk.ts:266</code></td></tr>
-          <tr><td><span class="chip high">High</span></td><td>No FKs/cascades; cross-tenant interaction write</td><td>SWE</td><td><code>db.ts:452</code></td></tr>
-          <tr><td><span class="chip high">High</span></td><td>No rate limiting (LLM + import endpoints)</td><td>SWE</td><td><code>server/</code></td></tr>
-          <tr><td><span class="chip high">High</span></td><td>No CI / Dockerfile / e2e / lint</td><td>SWE</td><td><code>package.json</code></td></tr>
-          <tr><td><span class="chip high">High</span></td><td>Env-dependent test suite (62/65, red off-sandbox)</td><td>SWE</td><td><code>auth.logout.test.ts</code></td></tr>
-          <tr><td><span class="chip high">High</span></td><td>Unbounded assistant messages/content/question</td><td>AI</td><td><code>routers.ts:221</code></td></tr>
-          <tr><td><span class="chip high">High</span></td><td>No max_tokens / model pinning / usage tracking</td><td>AI</td><td><code>llm.ts:63</code></td></tr>
-          <tr><td><span class="chip high">High</span></td><td>Three modules French-only, bypass <code>t()</code></td><td>UX</td><td><code>Home.tsx:265</code></td></tr>
-          <tr><td><span class="chip high">High</span></td><td>"a11y scan" is focus-order only; no axe</td><td>UX</td><td><code>a11y-cdp-results.json</code></td></tr>
-          <tr><td><span class="chip high">High</span></td><td>~88% of controls lack accessible names</td><td>UX</td><td><code>ui-control-audit.json</code></td></tr>
-          <tr><td><span class="chip high">High</span></td><td>Dashboard fabricated metrics + dead sections</td><td>UX</td><td><code>Home.tsx:104</code></td></tr>
-          <tr><td><span class="chip high">High</span></td><td>Appointments module is an inert mock</td><td>UX</td><td><code>Home.tsx:265</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>importCsv non-atomic + N+1 anomaly loop</td><td>SWE</td><td><code>routers.ts:213</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>Silent empty-array degradation on missing DB</td><td>SWE</td><td><code>db.ts:22</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>Raw Error → INTERNAL_SERVER_ERROR leakage</td><td>SWE</td><td><code>routers.ts:150</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>Cron job carries session token; replayable</td><td>SWE</td><td><code>index.ts:58</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>Unauthenticated storage proxy (IDOR)</td><td>SWE</td><td><code>storageProxy.ts:5</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>1-yr sessions, no revocation</td><td>SWE</td><td><code>oauth.ts:79</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>Empty JWT_SECRET accepted</td><td>SWE</td><td><code>env.ts:3</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>Secure flag trusts X-Forwarded-Proto</td><td>SWE</td><td><code>cookies.ts:11</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>Prompt-injection surface (chat + analyze)</td><td>AI</td><td><code>routers.ts:225</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>No max_tokens; unbounded row fetch</td><td>AI</td><td><code>db.ts:277</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>String(content) multimodal coercion</td><td>AI</td><td><code>routers.ts:209</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>"Weekly" digest reports all-time P&amp;L</td><td>AI</td><td><code>index.ts:41</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>AI procs throw raw errors (no graceful degrade)</td><td>AI</td><td><code>routers.ts:235</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>No LLM observability / eval harness</td><td>AI</td><td><code>llm.ts:323</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>Fingerprint includes category → dedupe bypass</td><td>AI</td><td><code>transactionFingerprint.ts:20</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>Crude anomaly heuristics</td><td>AI</td><td><code>business.ts:3</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td><code>categorize</code> is dead, unvalidated, billable</td><td>AI</td><td><code>routers.ts:237</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>French-locked prompts; no advice disclaimer</td><td>AI</td><td><code>routers.ts:154</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>No RTL logical utilities (claim contradicted)</td><td>UX</td><td><code>Home.tsx</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>RHF/zod unused; prompt/confirm destructives</td><td>UX</td><td><code>Home.tsx:262</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>Design-system drift; hardcoded hex; no dark</td><td>UX</td><td><code>Home.tsx:67</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>No onboarding; CSV copy overpromises</td><td>UX</td><td><code>Home.tsx:308</code></td></tr>
-          <tr><td><span class="chip med">Med</span></td><td>Monolithic Home.tsx mega-lines</td><td>UX</td><td><code>Home.tsx</code></td></tr>
-          <tr><td><span class="chip low">Low</span></td><td>Auth errors swallowed; JS-planted state cookie</td><td>SWE</td><td><code>context.ts:16</code></td></tr>
-          <tr><td><span class="chip low">Low</span></td><td>Missing taskUid index; minor N+1</td><td>SWE</td><td><code>schema.ts:23</code></td></tr>
-          <tr><td><span class="chip low">Low</span></td><td>Console-only logging; sync dev writes</td><td>SWE</td><td><code>vite.config.ts:52</code></td></tr>
-          <tr><td><span class="chip low">Low</span></td><td>Monolith router; duplicated period logic</td><td>SWE</td><td><code>routers.ts</code></td></tr>
-          <tr><td><span class="chip low">Low</span></td><td>parseDocumentAnalysis double-serialize</td><td>AI</td><td><code>routers.ts:90</code></td></tr>
-          <tr><td><span class="chip low">Low</span></td><td>Four dead _core modules; PDF mangles Arabic</td><td>AI</td><td><code>imageGeneration.ts</code></td></tr>
-          <tr><td><span class="chip low">Low</span></td><td>Bare loading strings; querySelector coupling</td><td>UX</td><td><code>Home.tsx:305</code></td></tr>
+          <tr>
+            <td><span class="chip crit">Crit</span></td>
+            <td>Edit-dialog amount regex broken (Save never enables)</td>
+            <td>UX</td>
+            <td><code>Home.tsx:278</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip high">High</span></td>
+            <td>SameSite=None → CSRF on all mutations</td>
+            <td>SWE</td>
+            <td><code>cookies.ts:45</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip high">High</span></td>
+            <td>sessionStorage 1-yr bearer → XSS session theft</td>
+            <td>SWE</td>
+            <td><code>sdk.ts:266</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip high">High</span></td>
+            <td>No FKs/cascades; cross-tenant interaction write</td>
+            <td>SWE</td>
+            <td><code>db.ts:452</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip high">High</span></td>
+            <td>No rate limiting (LLM + import endpoints)</td>
+            <td>SWE</td>
+            <td><code>server/</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip high">High</span></td>
+            <td>No CI / Dockerfile / e2e / lint</td>
+            <td>SWE</td>
+            <td><code>package.json</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip high">High</span></td>
+            <td>Env-dependent test suite (62/65, red off-sandbox)</td>
+            <td>SWE</td>
+            <td><code>auth.logout.test.ts</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip high">High</span></td>
+            <td>Unbounded assistant messages/content/question</td>
+            <td>AI</td>
+            <td><code>routers.ts:221</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip high">High</span></td>
+            <td>No max_tokens / model pinning / usage tracking</td>
+            <td>AI</td>
+            <td><code>llm.ts:63</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip high">High</span></td>
+            <td>Three modules French-only, bypass <code>t()</code></td>
+            <td>UX</td>
+            <td><code>Home.tsx:265</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip high">High</span></td>
+            <td>"a11y scan" is focus-order only; no axe</td>
+            <td>UX</td>
+            <td><code>a11y-cdp-results.json</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip high">High</span></td>
+            <td>~88% of controls lack accessible names</td>
+            <td>UX</td>
+            <td><code>ui-control-audit.json</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip high">High</span></td>
+            <td>Dashboard fabricated metrics + dead sections</td>
+            <td>UX</td>
+            <td><code>Home.tsx:104</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip high">High</span></td>
+            <td>Appointments module is an inert mock</td>
+            <td>UX</td>
+            <td><code>Home.tsx:265</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>importCsv non-atomic + N+1 anomaly loop</td>
+            <td>SWE</td>
+            <td><code>routers.ts:213</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>Silent empty-array degradation on missing DB</td>
+            <td>SWE</td>
+            <td><code>db.ts:22</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>Raw Error → INTERNAL_SERVER_ERROR leakage</td>
+            <td>SWE</td>
+            <td><code>routers.ts:150</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>Cron job carries session token; replayable</td>
+            <td>SWE</td>
+            <td><code>index.ts:58</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>Unauthenticated storage proxy (IDOR)</td>
+            <td>SWE</td>
+            <td><code>storageProxy.ts:5</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>1-yr sessions, no revocation</td>
+            <td>SWE</td>
+            <td><code>oauth.ts:79</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>Empty JWT_SECRET accepted</td>
+            <td>SWE</td>
+            <td><code>env.ts:3</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>Secure flag trusts X-Forwarded-Proto</td>
+            <td>SWE</td>
+            <td><code>cookies.ts:11</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>Prompt-injection surface (chat + analyze)</td>
+            <td>AI</td>
+            <td><code>routers.ts:225</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>No max_tokens; unbounded row fetch</td>
+            <td>AI</td>
+            <td><code>db.ts:277</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>String(content) multimodal coercion</td>
+            <td>AI</td>
+            <td><code>routers.ts:209</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>"Weekly" digest reports all-time P&amp;L</td>
+            <td>AI</td>
+            <td><code>index.ts:41</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>AI procs throw raw errors (no graceful degrade)</td>
+            <td>AI</td>
+            <td><code>routers.ts:235</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>No LLM observability / eval harness</td>
+            <td>AI</td>
+            <td><code>llm.ts:323</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>Fingerprint includes category → dedupe bypass</td>
+            <td>AI</td>
+            <td><code>transactionFingerprint.ts:20</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>Crude anomaly heuristics</td>
+            <td>AI</td>
+            <td><code>business.ts:3</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td><code>categorize</code> is dead, unvalidated, billable</td>
+            <td>AI</td>
+            <td><code>routers.ts:237</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>French-locked prompts; no advice disclaimer</td>
+            <td>AI</td>
+            <td><code>routers.ts:154</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>No RTL logical utilities (claim contradicted)</td>
+            <td>UX</td>
+            <td><code>Home.tsx</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>RHF/zod unused; prompt/confirm destructives</td>
+            <td>UX</td>
+            <td><code>Home.tsx:262</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>Design-system drift; hardcoded hex; no dark</td>
+            <td>UX</td>
+            <td><code>Home.tsx:67</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>No onboarding; CSV copy overpromises</td>
+            <td>UX</td>
+            <td><code>Home.tsx:308</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip med">Med</span></td>
+            <td>Monolithic Home.tsx mega-lines</td>
+            <td>UX</td>
+            <td><code>Home.tsx</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip low">Low</span></td>
+            <td>Auth errors swallowed; JS-planted state cookie</td>
+            <td>SWE</td>
+            <td><code>context.ts:16</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip low">Low</span></td>
+            <td>Missing taskUid index; minor N+1</td>
+            <td>SWE</td>
+            <td><code>schema.ts:23</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip low">Low</span></td>
+            <td>Console-only logging; sync dev writes</td>
+            <td>SWE</td>
+            <td><code>vite.config.ts:52</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip low">Low</span></td>
+            <td>Monolith router; duplicated period logic</td>
+            <td>SWE</td>
+            <td><code>routers.ts</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip low">Low</span></td>
+            <td>parseDocumentAnalysis double-serialize</td>
+            <td>AI</td>
+            <td><code>routers.ts:90</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip low">Low</span></td>
+            <td>Four dead _core modules; PDF mangles Arabic</td>
+            <td>AI</td>
+            <td><code>imageGeneration.ts</code></td>
+          </tr>
+          <tr>
+            <td><span class="chip low">Low</span></td>
+            <td>Bare loading strings; querySelector coupling</td>
+            <td>UX</td>
+            <td><code>Home.tsx:305</code></td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -604,35 +1501,83 @@
 
     <h3>Completeness</h3>
     <ul class="clean">
-      <li><b>Missing components:</b> full CRUD UI forms (create/edit/delete), export/create actions (deliberately disabled), a working Appointments module, rate limiting, CI/CD, e2e tests, real accessibility validation, and onboarding.</li>
-      <li>The <b>server contract is largely complete and tested</b>; the gap is the client-facing layer and the operational scaffolding around it.</li>
+      <li>
+        <b>Missing components:</b> full CRUD UI forms (create/edit/delete),
+        export/create actions (deliberately disabled), a working Appointments
+        module, rate limiting, CI/CD, e2e tests, real accessibility validation,
+        and onboarding.
+      </li>
+      <li>
+        The <b>server contract is largely complete and tested</b>; the gap is
+        the client-facing layer and the operational scaffolding around it.
+      </li>
     </ul>
 
     <h3>Quality</h3>
     <ul class="clean">
-      <li>Strong: parameterized SQL, strict Zod re-validation of LLM JSON, transactional batch insert, security overrides, green type-check, 0 prod vulns.</li>
-      <li>Weakened by: a Critical client-side bug, a test suite that can't run green off-sandbox, non-atomic post-import steps, and inconsistent error taxonomy.</li>
+      <li>
+        Strong: parameterized SQL, strict Zod re-validation of LLM JSON,
+        transactional batch insert, security overrides, green type-check, 0 prod
+        vulns.
+      </li>
+      <li>
+        Weakened by: a Critical client-side bug, a test suite that can't run
+        green off-sandbox, non-atomic post-import steps, and inconsistent error
+        taxonomy.
+      </li>
     </ul>
 
     <h3>Consistency</h3>
     <ul class="clean">
-      <li><b>Docs overstate reality</b> in four places: test count, build environment, accessibility ("no violations" = no data), and RTL ("implémenté" for 3/6 pages).</li>
-      <li>i18n is only ~40% real; French is baked into prompts, notifications, exports, and three whole modules while the UI claims trilingual support.</li>
-      <li>Error handling uses three incompatible patterns; period logic is declared three times.</li>
+      <li>
+        <b>Docs overstate reality</b> in four places: test count, build
+        environment, accessibility ("no violations" = no data), and RTL
+        ("implémenté" for 3/6 pages).
+      </li>
+      <li>
+        i18n is only ~40% real; French is baked into prompts, notifications,
+        exports, and three whole modules while the UI claims trilingual support.
+      </li>
+      <li>
+        Error handling uses three incompatible patterns; period logic is
+        declared three times.
+      </li>
     </ul>
 
     <h3>User-centricity</h3>
     <ul class="clean">
-      <li>A real owner is <b>actively misled</b>: fabricated dashboard deltas, permanently empty sections with no empty-state copy, and a "weekly" digest that reports lifetime figures.</li>
-      <li>Destructive actions use unstyled native <code>confirm()</code> with no undo; validation fails silently via disabled buttons rather than explaining why.</li>
-      <li>EN/AR users get a French greeting, French AI answers, and French notifications.</li>
+      <li>
+        A real owner is <b>actively misled</b>: fabricated dashboard deltas,
+        permanently empty sections with no empty-state copy, and a "weekly"
+        digest that reports lifetime figures.
+      </li>
+      <li>
+        Destructive actions use unstyled native <code>confirm()</code> with no
+        undo; validation fails silently via disabled buttons rather than
+        explaining why.
+      </li>
+      <li>
+        EN/AR users get a French greeting, French AI answers, and French
+        notifications.
+      </li>
     </ul>
 
     <h3>Future-proofing</h3>
     <ul class="clean">
-      <li><b>Scaling blockers:</b> no FKs/index strategy beyond the basics, non-transactional import tail, no DB pool tuning or graceful shutdown, unbounded AI fetches.</li>
-      <li><b>Maintainability blockers:</b> no CI, no lint, monolithic <code>Home.tsx</code>, dead <code>_core</code> modules, and an unused design-system primitive set.</li>
-      <li><b>Observability is ~0</b> for the LLM layer — no cost, latency, or quality signal to steer future work.</li>
+      <li>
+        <b>Scaling blockers:</b> no FKs/index strategy beyond the basics,
+        non-transactional import tail, no DB pool tuning or graceful shutdown,
+        unbounded AI fetches.
+      </li>
+      <li>
+        <b>Maintainability blockers:</b> no CI, no lint, monolithic
+        <code>Home.tsx</code>, dead <code>_core</code> modules, and an unused
+        design-system primitive set.
+      </li>
+      <li>
+        <b>Observability is ~0</b> for the LLM layer — no cost, latency, or
+        quality signal to steer future work.
+      </li>
     </ul>
   </section>
 
@@ -643,36 +1588,102 @@
 
     <h3>P0 — Before any production exposure (days)</h3>
     <ul class="clean">
-      <li><b>Fix the regex</b> at <code>Home.tsx:278</code> (change <code>\\d</code> → <code>\d</code>); add a regression test for the edit dialog.</li>
-      <li><b>Set <code>sameSite: "lax"</code></b> and drop the sessionStorage bearer fallback; make the httpOnly cookie the only session path.</li>
-      <li><b>Add rate limiting</b> to <code>assistant.*</code>, <code>documents.analyze</code>, and <code>accounting.importCsv</code>.</li>
-      <li><b>Add ownership verification</b> in <code>addInteraction</code>/<code>updateInteraction</code> (client must belong to <code>ownerId</code>); add FKs + <code>onDelete cascade</code>.</li>
-      <li><b>Fail fast</b> on missing/empty <code>JWT_SECRET</code> and <code>DATABASE_URL</code> at startup.</li>
-      <li><b>Make the test suite runnable off-sandbox:</b> env fixture (test <code>JWT_SECRET</code>), DB mock or testcontainers for the two DB-bound tests, then stand up a CI job that runs <code>check</code> + <code>test</code> + <code>audit</code>.</li>
+      <li>
+        <b>Fix the regex</b> at <code>Home.tsx:278</code> (change
+        <code>\\d</code> → <code>\d</code>); add a regression test for the edit
+        dialog.
+      </li>
+      <li>
+        <b>Set <code>sameSite: "lax"</code></b> and drop the sessionStorage
+        bearer fallback; make the httpOnly cookie the only session path.
+      </li>
+      <li>
+        <b>Add rate limiting</b> to <code>assistant.*</code>,
+        <code>documents.analyze</code>, and <code>accounting.importCsv</code>.
+      </li>
+      <li>
+        <b>Add ownership verification</b> in <code>addInteraction</code>/<code
+          >updateInteraction</code
+        >
+        (client must belong to <code>ownerId</code>); add FKs +
+        <code>onDelete cascade</code>.
+      </li>
+      <li>
+        <b>Fail fast</b> on missing/empty <code>JWT_SECRET</code> and
+        <code>DATABASE_URL</code> at startup.
+      </li>
+      <li>
+        <b>Make the test suite runnable off-sandbox:</b> env fixture (test
+        <code>JWT_SECRET</code>), DB mock or testcontainers for the two DB-bound
+        tests, then stand up a CI job that runs <code>check</code> +
+        <code>test</code> + <code>audit</code>.
+      </li>
     </ul>
 
     <h3>P1 — Trust &amp; cost control (1–2 weeks)</h3>
     <ul class="clean">
-      <li><b>Bound the AI surface:</b> <code>max_tokens</code> + pinned model on every call, <code>.max()</code> on message arrays and content length, log <code>usage</code>/latency per call.</li>
-      <li><b>Fix the weekly digest</b> to a real 7-day window and notify the owner on failure; remove the session token from the heartbeat job and add a callback nonce.</li>
-      <li><b>Make <code>importCsv</code> fully transactional</b> (batch anomalies inside the same tx; bulk-insert them).</li>
-      <li><b>Replace fabricated dashboard data</b> with real queries and honest empty states; wire Appointments to real data or remove the nav item.</li>
-      <li><b>Run a real axe-core pass</b> and remediate unnamed controls (add <code>aria-label</code>s; replace <code>window.confirm</code> with the existing alert-dialog).</li>
+      <li>
+        <b>Bound the AI surface:</b> <code>max_tokens</code> + pinned model on
+        every call, <code>.max()</code> on message arrays and content length,
+        log <code>usage</code>/latency per call.
+      </li>
+      <li>
+        <b>Fix the weekly digest</b> to a real 7-day window and notify the owner
+        on failure; remove the session token from the heartbeat job and add a
+        callback nonce.
+      </li>
+      <li>
+        <b>Make <code>importCsv</code> fully transactional</b> (batch anomalies
+        inside the same tx; bulk-insert them).
+      </li>
+      <li>
+        <b>Replace fabricated dashboard data</b> with real queries and honest
+        empty states; wire Appointments to real data or remove the nav item.
+      </li>
+      <li>
+        <b>Run a real axe-core pass</b> and remediate unnamed controls (add
+        <code>aria-label</code>s; replace <code>window.confirm</code> with the
+        existing alert-dialog).
+      </li>
     </ul>
 
     <h3>P2 — Product polish &amp; consistency (2–6 weeks)</h3>
     <ul class="clean">
-      <li><b>Complete i18n:</b> route all strings through <code>t()</code>, decouple status values from display labels, add RTL logical utilities, and localize prompts/notifications per locale.</li>
-      <li><b>Adopt react-hook-form + zod</b> across dialogs with inline validation messages; add a first-run onboarding path.</li>
-      <li><b>Split <code>Home.tsx</code></b> into per-module files; standardize the error taxonomy on <code>TRPCError</code>; add structured logging.</li>
-      <li><b>Remove dead code</b> (<code>imageGeneration</code>, <code>voiceTranscription</code>, <code>map</code>, <code>dataApi</code>, unused <code>categorize</code>); add a financial-advice disclaimer.</li>
-      <li><b>Refine anomaly detection</b> (date window, per-owner thresholds) and key the fingerprint on <code>externalId</code>, not <code>category</code>.</li>
+      <li>
+        <b>Complete i18n:</b> route all strings through <code>t()</code>,
+        decouple status values from display labels, add RTL logical utilities,
+        and localize prompts/notifications per locale.
+      </li>
+      <li>
+        <b>Adopt react-hook-form + zod</b> across dialogs with inline validation
+        messages; add a first-run onboarding path.
+      </li>
+      <li>
+        <b>Split <code>Home.tsx</code></b> into per-module files; standardize
+        the error taxonomy on <code>TRPCError</code>; add structured logging.
+      </li>
+      <li>
+        <b>Remove dead code</b> (<code>imageGeneration</code>,
+        <code>voiceTranscription</code>, <code>map</code>, <code>dataApi</code>,
+        unused <code>categorize</code>); add a financial-advice disclaimer.
+      </li>
+      <li>
+        <b>Refine anomaly detection</b> (date window, per-owner thresholds) and
+        key the fingerprint on <code>externalId</code>, not
+        <code>category</code>.
+      </li>
     </ul>
 
     <h3>P3 — Strategic</h3>
     <ul class="clean">
-      <li>Containerize (Dockerfile + compose), add graceful shutdown and a real health check, and finish the CRUD UI forms.</li>
-      <li>Add an LLM eval harness (golden fixtures) and decide the RBAC story for <code>adminProcedure</code>.</li>
+      <li>
+        Containerize (Dockerfile + compose), add graceful shutdown and a real
+        health check, and finish the CRUD UI forms.
+      </li>
+      <li>
+        Add an LLM eval harness (golden fixtures) and decide the RBAC story for
+        <code>adminProcedure</code>.
+      </li>
     </ul>
   </section>
 
@@ -682,26 +1693,84 @@
     <h2>High value, under a day each</h2>
     <div class="scroll">
       <table>
-        <thead><tr><th>Change</th><th>Where</th><th>Payoff</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Change</th>
+            <th>Where</th>
+            <th>Payoff</th>
+          </tr>
+        </thead>
         <tbody>
-          <tr><td>Fix <code>\\d</code> → <code>\d</code> in edit regex</td><td><code>Home.tsx:278</code></td><td>Unblocks all document editing (Critical)</td></tr>
-          <tr><td><code>sameSite: "lax"</code></td><td><code>cookies.ts:45</code></td><td>Closes CSRF on every mutation</td></tr>
-          <tr><td>Fail fast on empty <code>JWT_SECRET</code></td><td><code>env.ts:3</code></td><td>Prevents weak-key signing; clarifies local test failures</td></tr>
-          <tr><td>Add <code>max_tokens</code> + model pin to 5 call sites</td><td><code>routers.ts</code></td><td>Caps cost, stabilizes behavior</td></tr>
-          <tr><td><code>.max()</code> on messages/content/question</td><td><code>routers.ts:221</code></td><td>Kills token-blowup / DoS vector</td></tr>
-          <tr><td>Ownership check in <code>addInteraction</code></td><td><code>db.ts:452</code></td><td>Closes cross-tenant write</td></tr>
-          <tr><td>Scope digest to last 7 days</td><td><code>index.ts:41</code></td><td>Fixes wrong owner-facing money figures</td></tr>
-          <tr><td>Add test env fixture + skip DB tests without DB</td><td><code>vitest.setup.ts</code></td><td>Suite runs green off-sandbox → CI possible</td></tr>
-          <tr><td>Add <code>aria-label</code>s to icon-only buttons</td><td><code>Home.tsx</code></td><td>Immediately lifts a11y coverage</td></tr>
-          <tr><td>Swap <code>window.confirm</code> → existing alert-dialog</td><td><code>Home.tsx:262</code></td><td>Branded, i18n-safe destructive confirm</td></tr>
-          <tr><td>Remove 4 dead <code>_core</code> modules</td><td><code>server/_core/</code></td><td>Smaller attack + maintenance surface</td></tr>
+          <tr>
+            <td>Fix <code>\\d</code> → <code>\d</code> in edit regex</td>
+            <td><code>Home.tsx:278</code></td>
+            <td>Unblocks all document editing (Critical)</td>
+          </tr>
+          <tr>
+            <td><code>sameSite: "lax"</code></td>
+            <td><code>cookies.ts:45</code></td>
+            <td>Closes CSRF on every mutation</td>
+          </tr>
+          <tr>
+            <td>Fail fast on empty <code>JWT_SECRET</code></td>
+            <td><code>env.ts:3</code></td>
+            <td>Prevents weak-key signing; clarifies local test failures</td>
+          </tr>
+          <tr>
+            <td>Add <code>max_tokens</code> + model pin to 5 call sites</td>
+            <td><code>routers.ts</code></td>
+            <td>Caps cost, stabilizes behavior</td>
+          </tr>
+          <tr>
+            <td><code>.max()</code> on messages/content/question</td>
+            <td><code>routers.ts:221</code></td>
+            <td>Kills token-blowup / DoS vector</td>
+          </tr>
+          <tr>
+            <td>Ownership check in <code>addInteraction</code></td>
+            <td><code>db.ts:452</code></td>
+            <td>Closes cross-tenant write</td>
+          </tr>
+          <tr>
+            <td>Scope digest to last 7 days</td>
+            <td><code>index.ts:41</code></td>
+            <td>Fixes wrong owner-facing money figures</td>
+          </tr>
+          <tr>
+            <td>Add test env fixture + skip DB tests without DB</td>
+            <td><code>vitest.setup.ts</code></td>
+            <td>Suite runs green off-sandbox → CI possible</td>
+          </tr>
+          <tr>
+            <td>Add <code>aria-label</code>s to icon-only buttons</td>
+            <td><code>Home.tsx</code></td>
+            <td>Immediately lifts a11y coverage</td>
+          </tr>
+          <tr>
+            <td>Swap <code>window.confirm</code> → existing alert-dialog</td>
+            <td><code>Home.tsx:262</code></td>
+            <td>Branded, i18n-safe destructive confirm</td>
+          </tr>
+          <tr>
+            <td>Remove 4 dead <code>_core</code> modules</td>
+            <td><code>server/_core/</code></td>
+            <td>Smaller attack + maintenance surface</td>
+          </tr>
         </tbody>
       </table>
     </div>
 
     <p class="note">
-      <b>Verification performed:</b> <code>pnpm check</code> (tsc) passes · <code>pnpm audit --prod</code> = 0 known vulnerabilities · <code>pnpm test</code> = 62/65 (3 env-dependent failures) · regex at <code>Home.tsx:278</code> confirmed byte-for-byte · all-time digest confirmed at <code>index.ts:41</code> · <code>sameSite: "none"</code>, zero <code>references()</code>, and unowned <code>addInteraction</code> confirmed by direct read. Findings are from three parallel senior-domain reviews (Software, AI/ML, UI/UX) plus first-hand reproduction. Severity counts: 1 Critical, 13 High, 25 Medium, 14 Low.
+      <b>Verification performed:</b> <code>pnpm check</code> (tsc) passes ·
+      <code>pnpm audit --prod</code> = 0 known vulnerabilities ·
+      <code>pnpm test</code> = 62/65 (3 env-dependent failures) · regex at
+      <code>Home.tsx:278</code> confirmed byte-for-byte · all-time digest
+      confirmed at <code>index.ts:41</code> · <code>sameSite: "none"</code>,
+      zero <code>references()</code>, and unowned
+      <code>addInteraction</code> confirmed by direct read. Findings are from
+      three parallel senior-domain reviews (Software, AI/ML, UI/UX) plus
+      first-hand reproduction. Severity counts: 1 Critical, 13 High, 25 Medium,
+      14 Low.
     </p>
   </section>
-
 </div>

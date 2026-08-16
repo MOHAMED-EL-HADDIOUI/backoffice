@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { nextTheme, resolveTheme, type ThemePreference } from "../client/src/contexts/ThemeContext";
+import {
+  nextTheme,
+  resolveTheme,
+  type ThemePreference,
+} from "../client/src/contexts/ThemeContext";
 
 describe("ThemeContext", () => {
   it("résout light et dark sans dépendre de la préférence système", () => {

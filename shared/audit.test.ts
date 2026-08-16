@@ -3,7 +3,9 @@ import { interactionAudit } from "./audit";
 
 describe("interactionAudit", () => {
   it("produces an audit entry for interaction creation", () => {
-    expect(interactionAudit("created", { type: "email", summary: "Relance envoyée" })).toEqual({
+    expect(
+      interactionAudit("created", { type: "email", summary: "Relance envoyée" })
+    ).toEqual({
       action: "interaction.created",
       details: "Interaction email créée : Relance envoyée",
     });

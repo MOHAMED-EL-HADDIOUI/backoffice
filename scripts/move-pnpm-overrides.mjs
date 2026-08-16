@@ -8,4 +8,6 @@ const workspace = `packages:\n  - "."\noverrides: ${JSON.stringify(overrides)}\n
 fs.writeFileSync(workspacePath, workspace, "utf8");
 if (pkg.pnpm) delete pkg.pnpm;
 fs.writeFileSync(packagePath, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
-console.log(`Moved ${Object.keys(overrides).length} pnpm overrides to ${workspacePath}`);
+console.log(
+  `Moved ${Object.keys(overrides).length} pnpm overrides to ${workspacePath}`
+);

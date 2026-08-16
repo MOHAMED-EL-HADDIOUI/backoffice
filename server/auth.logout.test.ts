@@ -12,7 +12,10 @@ type CookieCall = {
 
 type AuthenticatedUser = NonNullable<TrpcContext["user"]>;
 
-function createAuthContext(): { ctx: TrpcContext; clearedCookies: CookieCall[] } {
+function createAuthContext(): {
+  ctx: TrpcContext;
+  clearedCookies: CookieCall[];
+} {
   const clearedCookies: CookieCall[] = [];
 
   const user: AuthenticatedUser = {
@@ -45,11 +48,14 @@ function createAuthContext(): { ctx: TrpcContext; clearedCookies: CookieCall[] }
 
 describe("auth.session", () => {
   it("vérifie une session signée valide et refuse une session absente", async () => {
-    const token = await sdk.signSession({
-      openId: "session-user",
-      appId: "test-app",
-      name: "Session User",
-    }, { expiresInMs: 60_000 });
+    const token = await sdk.signSession(
+      {
+        openId: "session-user",
+        appId: "test-app",
+        name: "Session User",
+      },
+      { expiresInMs: 60_000 }
+    );
 
     await expect(sdk.verifySession(token)).resolves.toMatchObject({
       openId: "session-user",
@@ -60,11 +66,14 @@ describe("auth.session", () => {
   });
 
   it("refuse une session expirée sans propager d’erreur JWT", async () => {
-    const token = await sdk.signSession({
-      openId: "expired-user",
-      appId: "test-app",
-      name: "Expired User",
-    }, { expiresInMs: -1 });
+    const token = await sdk.signSession(
+      {
+        openId: "expired-user",
+        appId: "test-app",
+        name: "Expired User",
+      },
+      { expiresInMs: -1 }
+    );
 
     await expect(sdk.verifySession(token)).resolves.toBeNull();
   });
@@ -78,7 +87,9 @@ describe("auth.protected", () => {
       res: {} as TrpcContext["res"],
     });
 
-    await expect(caller.clients.list({ page: 1, pageSize: 20 })).rejects.toMatchObject({
+    await expect(
+      caller.clients.list({ page: 1, pageSize: 20 })
+    ).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     } satisfies Partial<TRPCError>);
   });

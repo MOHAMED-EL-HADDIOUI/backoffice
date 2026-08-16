@@ -30,4 +30,3 @@ export function assertEnvSecrets(): void {
   }
   throw new Error(message);
 }
-
