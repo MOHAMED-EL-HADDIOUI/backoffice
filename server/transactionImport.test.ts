@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { createTransactionsBatch, getDb } from "./db";
 import { transactions } from "../drizzle/schema";
 
-describe("createTransactionsBatch idempotency", () => {
+// Integration test: exercises the real MySQL/TiDB connection, so it only runs
+// where the platform provides DATABASE_URL.
+describe.skipIf(!process.env.DATABASE_URL)("createTransactionsBatch idempotency", () => {
   it("returns skipped on a second import with the same persisted fingerprint", async () => {
     const ownerId = 2147483000;
     const row = {

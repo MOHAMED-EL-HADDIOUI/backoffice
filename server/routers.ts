@@ -1,16 +1,18 @@
 import { z } from "zod";
 import { parse as parseCookie } from "cookie";
+import { decodeJwt } from "jose";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { createHeartbeatJob } from "./_core/heartbeat";
-import { invokeLLM } from "./_core/llm";
+import { extractText, invokeLLM } from "./_core/llm";
 import { notifyOwner } from "./_core/notification";
+import { rateLimit } from "./_core/rateLimit";
+import { forgetSession } from "./_core/sessions";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import {
   addInteraction,
   cancelAppointment,
-  createAnomaly,
   createAppointment,
   createClient,
   updateClient,
@@ -48,6 +50,19 @@ import {
   updateInteraction,
 } from "./db";
 import { calculateProfitAndLoss, detectTransactionAnomalies } from "../shared/business";
+
+const assistantMessagesArray = z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(8000) })).max(20);
+
+// Cost-sensitive endpoints get a per-user quota; the quota is per-instance
+// and in-memory, which is fine for the single-instance deployment.
+const analyzeRateLimit = rateLimit({ name: "llm:analyze", windowMs: 15 * 60 * 1000, limit: 10 });
+const assistantRateLimit = rateLimit({ name: "llm:assistant", windowMs: 15 * 60 * 1000, limit: 30 });
+const importRateLimit = rateLimit({ name: "csv:import", windowMs: 60 * 60 * 1000, limit: 10 });
+
+const safeContentText = (content: unknown, fallback: string) => {
+  const text = extractText(content as Parameters<typeof extractText>[0]);
+  return text.trim() ? text : fallback;
+};
 
 function resolvePeriod(period: "7d" | "30d" | "90d" | "12m" | "custom", from?: Date, to?: Date) {
   const end = to ?? new Date();
@@ -101,6 +116,17 @@ export const appRouter = router({
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
+      // Revoke by jti — decoding without verification is fine: a bogus jti
+      // only creates a harmless tombstone.
+      const cookieValue = parseCookie(ctx.req.headers.cookie ?? "")[COOKIE_NAME];
+      if (cookieValue) {
+        try {
+          const { jti } = decodeJwt(cookieValue);
+          forgetSession(typeof jti === "string" ? jti : undefined);
+        } catch {
+          // Malformed/expired token — nothing to revoke.
+        }
+      }
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
       return { success: true } as const;
@@ -145,11 +171,12 @@ export const appRouter = router({
     update: protectedProcedure.input(z.object({ id: z.number().int().positive(), title: z.string().trim().min(1).max(180).optional(), description: z.string().trim().max(10000).optional(), amount: documentAmount.optional(), status: z.enum(["draft", "sent", "paid", "overdue"]).optional(), dueDate: z.date().nullable().optional(), clientId: z.number().int().positive().nullable().optional() })).mutation(({ ctx, input }) => { const { id, ...patch } = input; return updateDocument(ctx.user.id, id, patch); }),
     delete: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(({ ctx, input }) => deleteDocument(ctx.user.id, input.id)),
     saveAnalysis: protectedProcedure.input(z.object({ id: z.number().int().positive(), analysis: documentAnalysisSchema })).mutation(({ ctx, input }) => persistDocumentAnalysis(ctx.user.id, input.id, input.analysis)),
-    analyze: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    analyze: protectedProcedure.use(analyzeRateLimit).input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
       const document = await getDocumentForOwner(ctx.user.id, input.id);
       if (!document) throw new Error("Document introuvable ou accès interdit.");
       try {
       const response = await invokeLLM({
+        maxTokens: 1000,
         messages: [
           { role: "system", content: "Tu extrais des informations de documents commerciaux. Utilise uniquement les données fournies, ne devine pas les valeurs absentes, et retourne strictement le JSON demandé en français. Les catégories doivent être courtes, pertinentes et limitées à huit valeurs." },
           { role: "user", content: JSON.stringify({ kind: document.kind, number: document.number, title: document.title, description: document.description, amount: document.amount, dueDate: document.dueDate, status: document.status }) },
@@ -202,46 +229,37 @@ export const appRouter = router({
       const rows = await listTransactionsByPeriod(ctx.user.id, resolvePeriod(input?.period ?? "7d", input?.from, input?.to));
       return calculateProfitAndLoss(rows.map((row) => ({ description: row.description, amount: Number(row.amount), category: row.category })));
     }),
-    weeklySummary: protectedProcedure.input(z.object({ period: z.enum(["7d", "30d", "90d", "12m", "custom"]).default("7d"), from: z.date().optional(), to: z.date().optional() }).optional()).query(async ({ ctx, input }) => {
+    weeklySummary: protectedProcedure.use(assistantRateLimit).input(z.object({ period: z.enum(["7d", "30d", "90d", "12m", "custom"]).default("7d"), from: z.date().optional(), to: z.date().optional() }).optional()).query(async ({ ctx, input }) => {
       const rows = await listTransactionsByPeriod(ctx.user.id, resolvePeriod(input?.period ?? "7d", input?.from, input?.to));
       const pnl = calculateProfitAndLoss(rows.map((row) => ({ description: row.description, amount: Number(row.amount), category: row.category })));
-      const response = await invokeLLM({ messages: [{ role: "system", content: "Rédige un résumé P&L hebdomadaire en français, en 3 phrases maximum, factuel et orienté décision. Ne crée aucune donnée." }, { role: "user", content: JSON.stringify({ pnl, transactions: rows.slice(0, 20).map((row) => ({ description: row.description, amount: row.amount, category: row.category })) }) }] });
-      return { pnl, summary: String(response.choices?.[0]?.message?.content ?? "Résumé indisponible.") };
+      const response = await invokeLLM({ maxTokens: 500, messages: [{ role: "system", content: "Rédige un résumé P&L hebdomadaire en français, en 3 phrases maximum, factuel et orienté décision. Ne crée aucune donnée." }, { role: "user", content: JSON.stringify({ pnl, transactions: rows.slice(0, 20).map((row) => ({ description: row.description, amount: row.amount, category: row.category })) }) }] });
+      return { pnl, summary: safeContentText(response.choices?.[0]?.message?.content, "Résumé indisponible.") };
     }),
-    importCsv: protectedProcedure.input(z.object({ rows: z.array(z.object({ description: z.string().trim().min(1, "La description est obligatoire").max(500), amount: z.string().trim().regex(/^[-+]?\d+(\.\d{1,2})?$/, "Montant invalide"), transactionDate: z.string().min(1, "La date est obligatoire").max(80), category: z.string().max(120).optional(), externalId: z.string().max(180).optional() })).min(1).max(5000) })).mutation(async ({ ctx, input }) => {
+    importCsv: protectedProcedure.use(importRateLimit).input(z.object({ rows: z.array(z.object({ description: z.string().trim().min(1, "La description est obligatoire").max(500), amount: z.string().trim().regex(/^[-+]?\d+(\.\d{1,2})?$/, "Montant invalide"), transactionDate: z.string().min(1, "La date est obligatoire").max(80), category: z.string().max(120).optional(), externalId: z.string().max(180).optional() })).min(1).max(5000) })).mutation(async ({ ctx, input }) => {
       const importedRows = input.rows.map((row) => ({ ...row, transactionDate: new Date(row.transactionDate), source: "csv" as const }));
-      const batch = await createTransactionsBatch(ctx.user.id, importedRows);
-      const matches = detectTransactionAnomalies(input.rows.map((row) => ({ description: row.description, amount: Number(row.amount), category: row.category })));
-      for (const match of matches) await createAnomaly(ctx.user.id, { ...match, transactionId: null, resolvedAt: null });
-      const notified = await notifyOwner({ title: "Import comptable terminé", content: `${batch.imported} transaction(s) importée(s) et ${matches.length} anomalie(s) à vérifier.` });
-      return { imported: batch.imported, skipped: batch.skipped, anomalies: matches.length, notified };
+      const anomalyMatches = detectTransactionAnomalies(input.rows.map((row) => ({ description: row.description, amount: Number(row.amount), category: row.category, transactionDate: row.transactionDate })));
+      const batch = await createTransactionsBatch(ctx.user.id, importedRows, anomalyMatches.map((match) => ({ ...match, transactionId: null, resolvedAt: null })));
+      const notified = await notifyOwner({ title: "Import comptable terminé", content: `${batch.imported} transaction(s) importée(s) et ${anomalyMatches.length} anomalie(s) à vérifier.` });
+      return { imported: batch.imported, skipped: batch.skipped, anomalies: anomalyMatches.length, notified };
     }),
   }),
   assistant: router({
-    askBusinessData: protectedProcedure.input(z.object({ question: z.string().min(2), period: z.enum(["7d", "30d", "90d", "12m", "custom"]).default("7d"), from: z.date().optional(), to: z.date().optional(), messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() })).default([]) })).mutation(async ({ ctx, input }) => {
+    askBusinessData: protectedProcedure.use(assistantRateLimit).input(z.object({ question: z.string().min(2).max(2000), period: z.enum(["7d", "30d", "90d", "12m", "custom"]).default("7d"), from: z.date().optional(), to: z.date().optional(), messages: assistantMessagesArray.default([]) })).mutation(async ({ ctx, input }) => {
       const period = resolvePeriod(input.period, input.from, input.to);
       const [metrics, rows] = await Promise.all([getDashboardMetrics(ctx.user.id, period), listTransactionsByPeriod(ctx.user.id, period)]);
       const pnl = calculateProfitAndLoss(rows.map((row) => ({ description: row.description, amount: Number(row.amount), category: row.category })));
-      const response = await invokeLLM({ messages: [{ role: "system", content: "Tu es l’assistant métier de SMB Back Office. Réponds en français avec des chiffres strictement issus du contexte fourni. Si la question ne peut pas être répondue à partir du contexte, dis-le clairement. Ne fabrique jamais de donnée." }, ...input.messages, { role: "user", content: JSON.stringify({ question: input.question, period: { from: period.from?.toISOString(), to: period.to?.toISOString() }, kpi: metrics, pnl }) }] });
-      return { content: String(response.choices?.[0]?.message?.content ?? "Je n’ai pas pu répondre à partir des données disponibles."), metrics, pnl };
+      const response = await invokeLLM({ maxTokens: 1500, messages: [{ role: "system", content: "Tu es l’assistant métier de SMB Back Office. Réponds en français avec des chiffres strictement issus du contexte fourni. Si la question ne peut pas être répondue à partir du contexte, dis-le clairement. Ne fabrique jamais de donnée." }, ...input.messages, { role: "user", content: JSON.stringify({ question: input.question, period: { from: period.from?.toISOString(), to: period.to?.toISOString() }, kpi: metrics, pnl }) }] });
+      return { content: safeContentText(response.choices?.[0]?.message?.content, "Je n’ai pas pu répondre à partir des données disponibles."), metrics, pnl };
     }),
-    chat: protectedProcedure.input(z.object({ messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() })) })).mutation(async ({ input }) => {
+    chat: protectedProcedure.use(assistantRateLimit).input(z.object({ messages: assistantMessagesArray })).mutation(async ({ input }) => {
       const response = await invokeLLM({
+        maxTokens: 1500,
         messages: [
           { role: "system", content: "Tu es l’assistant métier de SMB Back Office. Réponds en français, de façon concise et opérationnelle. Tu peux aider à rédiger des devis et emails, analyser des données et expliquer la gestion courante. N’invente jamais de données financières absentes." },
           ...input.messages,
         ],
       });
-      return { content: response.choices?.[0]?.message?.content ?? "Je n’ai pas pu générer une réponse." };
-    }),
-    categorize: protectedProcedure.input(z.object({ description: z.string(), amount: z.string() })).mutation(async ({ input }) => {
-      const response = await invokeLLM({
-        messages: [
-          { role: "system", content: "Classe une transaction dans une catégorie comptable courte. Réponds uniquement par la catégorie." },
-          { role: "user", content: `Description: ${input.description}\nMontant: ${input.amount}` },
-        ],
-      });
-      return { category: String(response.choices?.[0]?.message?.content ?? "À vérifier").trim() };
+      return { content: safeContentText(response.choices?.[0]?.message?.content, "Je n’ai pas pu générer une réponse.") };
     }),
   }),
 });

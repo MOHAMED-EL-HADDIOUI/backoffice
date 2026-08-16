@@ -1,9 +1,12 @@
-import { COOKIE_NAME, ONE_YEAR_MS, OAUTH_STATE_COOKIE, decodeOAuthState } from "@shared/const";
+import { COOKIE_NAME, OAUTH_STATE_COOKIE, decodeOAuthState } from "@shared/const";
+import { SESSION_MAX_AGE_MS } from "@shared/sessionPolicy";
 import { parse as parseCookieHeader } from "cookie";
 import type { Express, Request, Response } from "express";
+import { randomUUID } from "node:crypto";
 import * as db from "../db";
 import { getSessionCookieOptions } from "./cookies";
 import { sdk } from "./sdk";
+import { rememberSession } from "./sessions";
 
 function getQueryParam(req: Request, key: string): string | undefined {
   const value = req.query[key];
@@ -51,7 +54,7 @@ export function registerOAuthRoutes(app: Express) {
     // only after validation, so a failed callback cannot consume a valid state.
     const validatedCode = validation.code;
     const validatedState = validation.state;
-    res.clearCookie(OAUTH_STATE_COOKIE, { path: "/", secure: true, sameSite: "none" });
+    res.clearCookie(OAUTH_STATE_COOKIE, { path: "/", secure: true, sameSite: "lax" });
 
     try {
       const tokenResponse = await sdk.exchangeCodeForToken(validatedCode, validatedState);
@@ -70,13 +73,19 @@ export function registerOAuthRoutes(app: Express) {
         lastSignedIn: new Date(),
       });
 
+      const sessionId = randomUUID();
+      rememberSession(sessionId);
       const sessionToken = await sdk.createSessionToken(userInfo.openId, {
         name: userInfo.name || "",
-        expiresInMs: ONE_YEAR_MS,
+        expiresInMs: SESSION_MAX_AGE_MS,
+        sessionId,
       });
 
       const cookieOptions = getSessionCookieOptions(req);
-      res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: ONE_YEAR_MS });
+      res.cookie(COOKIE_NAME, sessionToken, {
+        ...cookieOptions,
+        maxAge: SESSION_MAX_AGE_MS,
+      });
 
       res.redirect(302, "/");
     } catch (error) {

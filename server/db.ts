@@ -400,7 +400,7 @@ export async function createTransaction(ownerId: number, input: Omit<typeof tran
   return { id: result[0].insertId, ...input, ownerId };
 }
 
-export async function createTransactionsBatch(ownerId: number, inputs: Array<Omit<typeof transactions.$inferInsert, "ownerId">>) {
+export async function createTransactionsBatch(ownerId: number, inputs: Array<Omit<typeof transactions.$inferInsert, "ownerId">>, anomalyInputs: Array<Omit<typeof anomalies.$inferInsert, "ownerId">> = []) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
   if (inputs.length === 0) return { imported: 0, skipped: 0 } as const;
@@ -412,9 +412,12 @@ export async function createTransactionsBatch(ownerId: number, inputs: Array<Omi
   const existing = fingerprints.length === 0 ? [] : await db.select({ importFingerprint: transactions.importFingerprint }).from(transactions).where(and(eq(transactions.ownerId, ownerId), inArray(transactions.importFingerprint, fingerprints)));
   const existingKeys = new Set(existing.map((row) => row.importFingerprint).filter((value): value is string => Boolean(value)));
   const values = prepareTransactionBatch(inputs, existingKeys).map((input) => ({ ...input, ownerId }));
-  if (values.length > 0) {
+  // Transactions and their import anomalies land in one transaction: a
+  // partial import must never leave orphaned anomalies or vice versa.
+  if (values.length > 0 || anomalyInputs.length > 0) {
     await db.transaction(async (tx) => {
-      await tx.insert(transactions).values(values);
+      if (values.length > 0) await tx.insert(transactions).values(values);
+      if (anomalyInputs.length > 0) await tx.insert(anomalies).values(anomalyInputs.map((input) => ({ ...input, ownerId })));
     });
   }
   return { imported: values.length, skipped: inputs.length - values.length } as const;
@@ -452,6 +455,8 @@ export async function listClientAuditLogs(ownerId: number, clientId: number) {
 export async function addInteraction(ownerId: number, input: Omit<typeof interactions.$inferInsert, "ownerId">) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
+  const [client] = await db.select({ id: clients.id }).from(clients).where(and(eq(clients.id, input.clientId), eq(clients.ownerId, ownerId))).limit(1);
+  if (!client) throw new Error("Client introuvable ou accès interdit.");
   const result = await db.insert(interactions).values({ ...input, ownerId });
   const audit = interactionAudit("created", input); await recordAuditLog(ownerId, input.clientId, audit.action, audit.details);
   return { id: result[0].insertId, ...input, ownerId };

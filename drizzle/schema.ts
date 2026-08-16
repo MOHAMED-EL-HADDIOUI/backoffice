@@ -21,12 +21,12 @@ export const users = mysqlTable("users", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
   scheduleCronTaskUid: varchar("scheduleCronTaskUid", { length: 65 }),
-});
+}, (table) => ({ scheduleCronTask: index("users_schedule_cron_task_uid_idx").on(table.scheduleCronTaskUid) }));
 
 export const clients = mysqlTable("clients", {
 
   id: int("id").autoincrement().primaryKey(),
-  ownerId: int("ownerId").notNull(),
+  ownerId: int("ownerId").notNull().references(() => users.id, { onDelete: "cascade", onUpdate: "cascade" }),
   name: varchar("name", { length: 180 }).notNull(),
   company: varchar("company", { length: 180 }),
   email: varchar("email", { length: 320 }),
@@ -39,7 +39,7 @@ export const clients = mysqlTable("clients", {
 
 export const clientFilterPresets = mysqlTable("clientFilterPresets", {
   id: int("id").autoincrement().primaryKey(),
-  ownerId: int("ownerId").notNull(),
+  ownerId: int("ownerId").notNull().references(() => users.id, { onDelete: "cascade", onUpdate: "cascade" }),
   name: varchar("name", { length: 80 }).notNull(),
   filtersJson: text("filtersJson").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -48,8 +48,8 @@ export const clientFilterPresets = mysqlTable("clientFilterPresets", {
 
 export const interactions = mysqlTable("interactions", {
   id: int("id").autoincrement().primaryKey(),
-  ownerId: int("ownerId").notNull(),
-  clientId: int("clientId").notNull(),
+  ownerId: int("ownerId").notNull().references(() => users.id, { onDelete: "cascade", onUpdate: "cascade" }),
+  clientId: int("clientId").notNull().references(() => clients.id, { onDelete: "cascade", onUpdate: "cascade" }),
   type: mysqlEnum("type", ["email", "call", "meeting", "note"]).notNull(),
   summary: text("summary").notNull(),
   happenedAt: timestamp("happenedAt").defaultNow().notNull(),
@@ -57,8 +57,8 @@ export const interactions = mysqlTable("interactions", {
 
 export const auditLogs = mysqlTable("auditLogs", {
   id: int("id").autoincrement().primaryKey(),
-  ownerId: int("ownerId").notNull(),
-  clientId: int("clientId").notNull(),
+  ownerId: int("ownerId").notNull().references(() => users.id, { onDelete: "cascade", onUpdate: "cascade" }),
+  clientId: int("clientId").notNull().references(() => clients.id, { onDelete: "cascade", onUpdate: "cascade" }),
   action: varchar("action", { length: 80 }).notNull(),
   details: text("details").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -66,8 +66,8 @@ export const auditLogs = mysqlTable("auditLogs", {
 
 export const appointments = mysqlTable("appointments", {
   id: int("id").autoincrement().primaryKey(),
-  ownerId: int("ownerId").notNull(),
-  clientId: int("clientId"),
+  ownerId: int("ownerId").notNull().references(() => users.id, { onDelete: "cascade", onUpdate: "cascade" }),
+  clientId: int("clientId").references(() => clients.id, { onDelete: "set null", onUpdate: "cascade" }),
   title: varchar("title", { length: 180 }).notNull(),
   startsAt: timestamp("startsAt").notNull(),
   endsAt: timestamp("endsAt").notNull(),
@@ -78,8 +78,8 @@ export const appointments = mysqlTable("appointments", {
 
 export const documents = mysqlTable("documents", {
   id: int("id").autoincrement().primaryKey(),
-  ownerId: int("ownerId").notNull(),
-  clientId: int("clientId"),
+  ownerId: int("ownerId").notNull().references(() => users.id, { onDelete: "cascade", onUpdate: "cascade" }),
+  clientId: int("clientId").references(() => clients.id, { onDelete: "set null", onUpdate: "cascade" }),
   kind: mysqlEnum("kind", ["quote", "invoice"]).notNull(),
   number: varchar("number", { length: 40 }).notNull(),
   title: varchar("title", { length: 180 }).notNull(),
@@ -95,8 +95,8 @@ export const documents = mysqlTable("documents", {
 
 export const aiNotifications = mysqlTable("aiNotifications", {
   id: int("id").autoincrement().primaryKey(),
-  ownerId: int("ownerId").notNull(),
-  documentId: int("documentId"),
+  ownerId: int("ownerId").notNull().references(() => users.id, { onDelete: "cascade", onUpdate: "cascade" }),
+  documentId: int("documentId").references(() => documents.id, { onDelete: "set null", onUpdate: "cascade" }),
   kind: mysqlEnum("kind", ["analysis_completed", "analysis_failed"]).notNull(),
   title: varchar("title", { length: 180 }).notNull(),
   message: varchar("message", { length: 500 }).notNull(),
@@ -107,7 +107,7 @@ export const aiNotifications = mysqlTable("aiNotifications", {
 
 export const transactions = mysqlTable("transactions", {
   id: int("id").autoincrement().primaryKey(),
-  ownerId: int("ownerId").notNull(),
+  ownerId: int("ownerId").notNull().references(() => users.id, { onDelete: "cascade", onUpdate: "cascade" }),
   externalId: varchar("externalId", { length: 120 }),
   importFingerprint: varchar("importFingerprint", { length: 64 }),
   description: varchar("description", { length: 240 }).notNull(),
@@ -120,8 +120,8 @@ export const transactions = mysqlTable("transactions", {
 
 export const anomalies = mysqlTable("anomalies", {
   id: int("id").autoincrement().primaryKey(),
-  ownerId: int("ownerId").notNull(),
-  transactionId: int("transactionId"),
+  ownerId: int("ownerId").notNull().references(() => users.id, { onDelete: "cascade", onUpdate: "cascade" }),
+  transactionId: int("transactionId").references(() => transactions.id, { onDelete: "set null", onUpdate: "cascade" }),
   kind: mysqlEnum("kind", ["duplicate", "unusual_amount"]).notNull(),
   severity: mysqlEnum("severity", ["low", "medium", "high"]).default("medium").notNull(),
   message: text("message").notNull(),

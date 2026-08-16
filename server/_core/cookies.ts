@@ -42,7 +42,10 @@ export function getSessionCookieOptions(
   return {
     httpOnly: true,
     path: "/",
-    sameSite: "none",
+    // "lax" blocks cross-site request forgery; same-site app traffic (including
+    // top-level navigation back from OAuth) keeps working. "none" would require
+    // trusting every cross-origin embedder with the session cookie.
+    sameSite: "lax",
     secure: isSecureRequest(req),
   };
 }

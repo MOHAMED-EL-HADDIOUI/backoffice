@@ -1,4 +1,5 @@
 import { AXIOS_TIMEOUT_MS, COOKIE_NAME, ONE_YEAR_MS, decodeOAuthState } from "@shared/const";
+import { SESSION_TOO_OLD_ERR, isSessionWithinMaxAge } from "@shared/sessionPolicy";
 import { ForbiddenError } from "@shared/_core/errors";
 import axios, { type AxiosInstance } from "axios";
 import { parse as parseCookieHeader } from "cookie";
@@ -7,6 +8,7 @@ import { SignJWT, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
 import * as db from "../db";
 import { ENV } from "./env";
+import { isSessionLive } from "./sessions";
 import type {
   ExchangeTokenRequest,
   ExchangeTokenResponse,
@@ -165,7 +167,7 @@ class SDKServer {
    */
   async createSessionToken(
     openId: string,
-    options: { expiresInMs?: number; name?: string } = {}
+    options: { expiresInMs?: number; name?: string; sessionId?: string } = {}
   ): Promise<string> {
     return this.signSession(
       {
@@ -179,26 +181,31 @@ class SDKServer {
 
   async signSession(
     payload: SessionPayload,
-    options: { expiresInMs?: number } = {}
+    options: { expiresInMs?: number; sessionId?: string } = {}
   ): Promise<string> {
     const issuedAt = Date.now();
     const expiresInMs = options.expiresInMs ?? ONE_YEAR_MS;
     const expirationSeconds = Math.floor((issuedAt + expiresInMs) / 1000);
     const secretKey = this.getSessionSecret();
 
-    return new SignJWT({
+    const builder = new SignJWT({
       openId: payload.openId,
       appId: payload.appId,
       name: payload.name,
     })
       .setProtectedHeader({ alg: "HS256", typ: "JWT" })
-      .setExpirationTime(expirationSeconds)
-      .sign(secretKey);
+      .setIssuedAt(Math.floor(issuedAt / 1000))
+      .setExpirationTime(expirationSeconds);
+    // `jti` lets the server cap the effective lifetime of a leaked token
+    // (see sessions.ts) without waiting for its signed expiry.
+    if (options.sessionId) builder.setJti(options.sessionId);
+
+    return builder.sign(secretKey);
   }
 
   async verifySession(
     cookieValue: string | undefined | null
-  ): Promise<{ openId: string; appId: string; name: string } | null> {
+  ): Promise<{ openId: string; appId: string; name: string; sessionId?: string } | null> {
     if (!cookieValue) {
       console.warn("[Auth] Missing session cookie");
       return null;
@@ -209,7 +216,10 @@ class SDKServer {
       const { payload } = await jwtVerify(cookieValue, secretKey, {
         algorithms: ["HS256"],
       });
-      const { openId, appId, name } = payload as Record<string, unknown>;
+      const { openId, appId, name, jti, iat } = payload as Record<
+        string,
+        unknown
+      >;
 
       if (
         !isNonEmptyString(openId) ||
@@ -220,10 +230,18 @@ class SDKServer {
         return null;
       }
 
+      // Enforce the 30-day cap even for tokens signed with the old one-year
+      // expiry — the signed `exp` alone would have kept them alive.
+      if (!isSessionWithinMaxAge(iat)) {
+        console.warn("[Auth] Session exceeds maximum age");
+        return null;
+      }
+
       return {
         openId,
         appId,
         name,
+        ...(isNonEmptyString(jti) ? { sessionId: jti } : {}),
       };
     } catch (error) {
       console.warn("[Auth] Session verification failed", String(error));
@@ -274,6 +292,11 @@ class SDKServer {
 
     if (!session) {
       throw ForbiddenError("Invalid session cookie");
+    }
+
+    // Logout revocation: rejected even though the JWT signature is still valid.
+    if (!isSessionLive(session.sessionId)) {
+      throw ForbiddenError(SESSION_TOO_OLD_ERR);
     }
 
     if (session.openId.startsWith(CRON_OPEN_ID_PREFIX)) {

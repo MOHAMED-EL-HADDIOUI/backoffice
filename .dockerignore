@@ -1,0 +1,16 @@
+node_modules
+dist
+.git
+.env
+.env.*
+*.log
+.claude
+claude.md
+CLAUDE.md
+agent.md
+.project-config.json
+.webdev
+docs
+scripts
+coverage
+client/public/__manus__

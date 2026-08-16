@@ -18,11 +18,12 @@ function normalizeDate(value: string | Date) {
 }
 
 export function buildTransactionFingerprint(input: TransactionFingerprintInput) {
+  // The category is intentionally excluded: re-categorizing a transaction
+  // must not change its fingerprint, or it would be re-imported as a duplicate.
   const canonical = [
     input.description.trim().replace(/\s+/g, " ").toLowerCase(),
     normalizeAmount(input.amount),
     normalizeDate(input.transactionDate),
-    (input.category ?? "").trim().replace(/\s+/g, " ").toLowerCase(),
   ].join("|");
   return createHash("sha256").update(canonical, "utf8").digest("hex");
 }

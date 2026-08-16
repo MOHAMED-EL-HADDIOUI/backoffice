@@ -339,8 +339,23 @@ const fetchWithBackoff = async (
     : new Error("LLM request failed after exhausting retries");
 };
 
+/**
+ * Extracts plain text from an LLM response content. The content may be a
+ * plain string or an array of typed parts; non-text parts are ignored.
+ */
+export function extractText(
+  content: string | Array<TextContent | ImageContent | FileContent> | null | undefined,
+): string {
+  if (content == null) return "";
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content.map(part => (part.type === "text" ? part.text : "")).join("");
+}
+
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   assertApiKey();
+
+  const startedAt = Date.now();
 
   const {
     messages,
@@ -412,12 +427,23 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
   if (!response.ok) {
     const errorText = await response.text();
+    console.warn(
+      `[LLM] Invoke failed after ${Date.now() - startedAt} ms: ${response.status} ${response.statusText}`,
+    );
     throw new Error(
       `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText}`
     );
   }
 
-  return (await response.json()) as InvokeResult;
+  const result = (await response.json()) as InvokeResult;
+  const usage = result.usage;
+  console.info(
+    `[LLM] Invoke ok in ${Date.now() - startedAt} ms` +
+      (usage
+        ? ` (${usage.prompt_tokens} prompt / ${usage.completion_tokens} completion / ${usage.total_tokens} total tokens)`
+        : ""),
+  );
+  return result;
 }
 
 export type ModelInfo = {

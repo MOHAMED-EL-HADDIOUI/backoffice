@@ -3,13 +3,14 @@ import express from "express";
 import { createServer } from "http";
 import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
+import { assertEnvSecrets } from "./env";
 import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { sdk } from "./sdk";
 import { notifyOwner } from "./notification";
-import { getUserByScheduleTaskUid, listAnomalies, listOverdueDocuments, listTransactions } from "../db";
+import { getUserByScheduleTaskUid, listAnomalies, listOverdueDocuments, listTransactionsByPeriod } from "../db";
 import { calculateProfitAndLoss } from "../../shared/business";
 import { serveStatic, setupVite } from "./vite";
 
@@ -38,21 +39,29 @@ async function weeklyOwnerDigest(req: express.Request, res: express.Response) {
     if (!user.isCron || !user.taskUid) return res.status(403).json({ error: "cron-only" });
     const owner = await getUserByScheduleTaskUid(user.taskUid);
     if (!owner) return res.json({ ok: true, skipped: "orphan" });
-    const [transactions, overdue, openAnomalies] = await Promise.all([listTransactions(owner.id), listOverdueDocuments(owner.id), listAnomalies(owner.id)]);
+    // The heartbeat fires weekly, so scope P&L to the trailing 7 days instead
+    // of re-digesting the full transaction history every time.
+    const to = new Date();
+    const from = new Date(to.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const [transactions, overdue, openAnomalies] = await Promise.all([listTransactionsByPeriod(owner.id, { from, to }), listOverdueDocuments(owner.id), listAnomalies(owner.id)]);
     const pnl = calculateProfitAndLoss(transactions.map((row) => ({ description: row.description, amount: Number(row.amount), category: row.category })));
     const notified = await notifyOwner({ title: "Résumé hebdomadaire SMB Back Office", content: `P&L : ${pnl.revenue.toFixed(2)} € de revenus, ${pnl.expenses.toFixed(2)} € de dépenses, résultat net ${pnl.net.toFixed(2)} €. ${overdue.length} facture(s) en retard et ${openAnomalies.length} anomalie(s) à vérifier.` });
-    return res.json({ ok: true, notified, ownerId: owner.id });
+    return res.json({ ok: true, notified });
   } catch (error) {
-    return res.status(500).json({ error: String(error), timestamp: new Date().toISOString() });
+    console.error("[Digest] Weekly owner digest failed", error);
+    // Never echo raw errors to the caller — they can leak internals.
+    return res.status(500).json({ error: "Weekly digest failed", timestamp: new Date().toISOString() });
   }
 }
 
 async function startServer() {
+  assertEnvSecrets();
   const app = express();
   const server = createServer(app);
-  // Configure body parser with larger size limit for file uploads
-  app.use(express.json({ limit: "50mb" }));
-  app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  // The largest payload the app legitimately sends is a structured CSV batch
+  // (≤5000 rows); anything bigger is abuse.
+  app.use(express.json({ limit: "10mb" }));
+  app.use(express.urlencoded({ limit: "10mb", extended: true }));
   registerStorageProxy(app);
   registerOAuthRoutes(app);
   app.post("/api/scheduled/weekly-owner-digest", weeklyOwnerDigest);
@@ -81,6 +90,20 @@ async function startServer() {
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
   });
+
+  // Graceful shutdown so the platform can recycle the container without
+  // dropping in-flight requests on the floor.
+  const shutdown = (signal: string) => {
+    console.log(`[Server] ${signal} received, shutting down gracefully`);
+    server.close(() => {
+      console.log("[Server] Closed");
+      process.exit(0);
+    });
+    // Force-exit if connections refuse to drain.
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
 }
 
 startServer().catch(console.error);
