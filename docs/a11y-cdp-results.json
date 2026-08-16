@@ -1,0 +1,185 @@
+{
+  "generatedAt": "2026-08-14T22:36:13.532Z",
+  "routes": [
+    {
+      "route": "/",
+      "before": {
+        "tag": "BODY",
+        "id": "",
+        "role": null,
+        "text": "Aller au contenu principal\nSMB Back Office\nOverview\nClients\nAppointments\nQuotes ",
+        "href": null
+      },
+      "first": {
+        "tag": "A",
+        "id": "",
+        "role": null,
+        "text": "Aller au contenu principal",
+        "href": "#main-content"
+      },
+      "afterSkip": {
+        "tag": "MAIN",
+        "id": "main-content",
+        "role": null,
+        "text": "MERCREDI 24 JUIN 2026\n\nHello, welcome to your workspace.\n\nHere is what is happen",
+        "href": null
+      },
+      "next": {
+        "tag": "BUTTON",
+        "id": "",
+        "role": null,
+        "text": "View agenda",
+        "href": null
+      },
+      "forward": {
+        "tag": "BUTTON",
+        "id": "radix-_r_9_",
+        "role": null,
+        "text": "A\n\namir el hadadi\n\namir.elhadadi.officiel@gmail.com",
+        "href": null
+      },
+      "backward": {
+        "tag": "BUTTON",
+        "id": "radix-_r_7_",
+        "role": null,
+        "text": "Thème · Clair",
+        "href": null
+      }
+    },
+    {
+      "route": "/clients",
+      "before": {
+        "tag": "BODY",
+        "id": "",
+        "role": null,
+        "text": "Aller au contenu principal\nSMB Back Office\nOverview\nClients\nAppointments\nQuotes ",
+        "href": null
+      },
+      "first": {
+        "tag": "A",
+        "id": "",
+        "role": null,
+        "text": "Aller au contenu principal",
+        "href": "#main-content"
+      },
+      "afterSkip": {
+        "tag": "MAIN",
+        "id": "main-content",
+        "role": null,
+        "text": "LIGHT CRM\n\nYour clients\n\nKeep a clear view of your relationships and next action",
+        "href": null
+      },
+      "next": {
+        "tag": "BUTTON",
+        "id": "",
+        "role": null,
+        "text": "New client",
+        "href": null
+      },
+      "forward": {
+        "tag": "BUTTON",
+        "id": "radix-_r_9_",
+        "role": null,
+        "text": "A\n\namir el hadadi\n\namir.elhadadi.officiel@gmail.com",
+        "href": null
+      },
+      "backward": {
+        "tag": "BUTTON",
+        "id": "radix-_r_7_",
+        "role": null,
+        "text": "Thème · Clair",
+        "href": null
+      }
+    },
+    {
+      "route": "/documents",
+      "before": {
+        "tag": "BODY",
+        "id": "",
+        "role": null,
+        "text": "Aller au contenu principal\nSMB Back Office\nOverview\nClients\nAppointments\nQuotes ",
+        "href": null
+      },
+      "first": {
+        "tag": "A",
+        "id": "",
+        "role": null,
+        "text": "Aller au contenu principal",
+        "href": "#main-content"
+      },
+      "afterSkip": {
+        "tag": "MAIN",
+        "id": "main-content",
+        "role": null,
+        "text": "COMMERCIAL DOCUMENTS\n\nQuotes & invoices\n\nCreate, send and track your documents i",
+        "href": null
+      },
+      "next": {
+        "tag": "BUTTON",
+        "id": "",
+        "role": null,
+        "text": "New document",
+        "href": null
+      },
+      "forward": {
+        "tag": "BUTTON",
+        "id": "radix-_r_9_",
+        "role": null,
+        "text": "A\n\namir el hadadi\n\namir.elhadadi.officiel@gmail.com",
+        "href": null
+      },
+      "backward": {
+        "tag": "BUTTON",
+        "id": "radix-_r_7_",
+        "role": null,
+        "text": "Thème · Clair",
+        "href": null
+      }
+    },
+    {
+      "route": "/settings",
+      "before": {
+        "tag": "BODY",
+        "id": "",
+        "role": null,
+        "text": "Aller au contenu principal\nSMB Back Office\nOverview\nClients\nAppointments\nQuotes ",
+        "href": null
+      },
+      "first": {
+        "tag": "A",
+        "id": "",
+        "role": null,
+        "text": "Aller au contenu principal",
+        "href": "#main-content"
+      },
+      "afterSkip": {
+        "tag": "MAIN",
+        "id": "main-content",
+        "role": null,
+        "text": "SMB Back Office\n\nSettings\n\nManage your connection and display preferences.\n\nAcco",
+        "href": null
+      },
+      "next": {
+        "tag": "BUTTON",
+        "id": "",
+        "role": null,
+        "text": "Sign out",
+        "href": null
+      },
+      "forward": {
+        "tag": "BUTTON",
+        "id": "radix-_r_9_",
+        "role": null,
+        "text": "A\n\namir el hadadi\n\namir.elhadadi.officiel@gmail.com",
+        "href": null
+      },
+      "backward": {
+        "tag": "BUTTON",
+        "id": "radix-_r_7_",
+        "role": null,
+        "text": "Thème · Clair",
+        "href": null
+      }
+    }
+  ]
+}

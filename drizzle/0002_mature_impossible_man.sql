@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `scheduleCronTaskUid` varchar(65);

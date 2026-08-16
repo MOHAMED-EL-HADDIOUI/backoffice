@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f766e" />
+    <meta name="description" content="Pilotage clients, facturation, rendez-vous et comptabilité pour petites entreprises." />
+    <link rel="icon" type="image/svg+xml" href="/manus-storage/smb-backoffice-mark_285f862d.svg" />
+    <link rel="apple-touch-icon" href="/manus-storage/smb-backoffice-mark_285f862d.svg" />
+    <title>SMB Back Office</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+
+  <body>
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("theme");
+          const dark = saved === "dark" || (saved !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
+        } catch (_) {}
+      })();
+    </script>
+    <script>
+      (function () {
+        try {
+          var queryLocale = new URLSearchParams(window.location.search).get('lang');
+          var stored = localStorage.getItem('locale');
+          var locale = queryLocale === 'ar' || queryLocale === 'en' || queryLocale === 'fr' ? queryLocale : stored === 'ar' || stored === 'en' || stored === 'fr' ? stored : (navigator.language || 'fr').toLowerCase().startsWith('ar') ? 'ar' : (navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'fr';
+          document.documentElement.lang = locale;
+          document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+          document.documentElement.dataset.locale = locale;
+        } catch (_) {}
+      })();
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script
+      defer
+      src="%VITE_ANALYTICS_ENDPOINT%/umami"
+      data-website-id="%VITE_ANALYTICS_WEBSITE_ID%"></script>
+  </body>
+
+</html>

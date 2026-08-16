@@ -1,0 +1,1 @@
+-- L’unicité ownerId/importFingerprint est créée dans 0005_mixed_swarm.sql.

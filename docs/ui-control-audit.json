@@ -1,0 +1,186 @@
+{
+  "generatedAt": "2026-08-14T20:21:53.346Z",
+  "controls": [
+    {
+      "module": "CRM",
+      "hasOnClick": false,
+      "disabled": true,
+      "accessibleName": true,
+      "excerpt": " variant=\"outline\" disabled aria-label=\"Filtres clients bientôt disponibles\""
+    },
+    {
+      "module": "CRM",
+      "hasOnClick": true,
+      "disabled": false,
+      "accessibleName": false,
+      "excerpt": " size=\"sm\" variant=\"outline\" onClick={() ="
+    },
+    {
+      "module": "CRM",
+      "hasOnClick": true,
+      "disabled": false,
+      "accessibleName": false,
+      "excerpt": " size=\"sm\" variant=\"outline\" onClick={() ="
+    },
+    {
+      "module": "CRM",
+      "hasOnClick": true,
+      "disabled": false,
+      "accessibleName": false,
+      "excerpt": " size=\"sm\" variant=\"outline\" onClick={() ="
+    },
+    {
+      "module": "CRM",
+      "hasOnClick": true,
+      "disabled": true,
+      "accessibleName": false,
+      "excerpt": " size=\"sm\" variant=\"ghost\" className=\"text-red-600\" disabled={deleteClient.isPending} onClick={() ="
+    },
+    {
+      "module": "CRM",
+      "hasOnClick": true,
+      "disabled": true,
+      "accessibleName": false,
+      "excerpt": " size=\"sm\" disabled={updateInteraction.isPending || interactionDraft.trim().length < 2} onClick={() ="
+    },
+    {
+      "module": "CRM",
+      "hasOnClick": true,
+      "disabled": false,
+      "accessibleName": false,
+      "excerpt": " size=\"sm\" variant=\"ghost\" onClick={() ="
+    },
+    {
+      "module": "CRM",
+      "hasOnClick": true,
+      "disabled": false,
+      "accessibleName": false,
+      "excerpt": " size=\"sm\" variant=\"outline\" className=\"h-7 text-xs\" onClick={() ="
+    },
+    {
+      "module": "CRM",
+      "hasOnClick": true,
+      "disabled": true,
+      "accessibleName": false,
+      "excerpt": " size=\"sm\" variant=\"ghost\" className=\"h-7 text-xs text-red-600 hover:text-red-700\" disabled={deleteInteraction.isPending} onClick={() ="
+    },
+    {
+      "module": "Rendez-vous",
+      "hasOnClick": false,
+      "disabled": false,
+      "accessibleName": false,
+      "excerpt": " variant=\"outline\" size=\"sm\" disabled"
+    },
+    {
+      "module": "Rendez-vous",
+      "hasOnClick": false,
+      "disabled": false,
+      "accessibleName": true,
+      "excerpt": " variant=\"outline\" size=\"icon\" aria-label=\"Jour précédent\" disabled"
+    },
+    {
+      "module": "Rendez-vous",
+      "hasOnClick": false,
+      "disabled": false,
+      "accessibleName": true,
+      "excerpt": " variant=\"outline\" size=\"icon\" aria-label=\"Jour suivant\" disabled"
+    },
+    {
+      "module": "Rendez-vous",
+      "hasOnClick": false,
+      "disabled": false,
+      "accessibleName": false,
+      "excerpt": " variant=\"outline\" size=\"sm\" className=\"h-7 text-xs\" disabled"
+    },
+    {
+      "module": "Rendez-vous",
+      "hasOnClick": false,
+      "disabled": false,
+      "accessibleName": false,
+      "excerpt": " variant=\"ghost\" size=\"sm\" className=\"h-7 text-xs text-slate-500\" disabled"
+    },
+    {
+      "module": "Documents",
+      "hasOnClick": true,
+      "disabled": false,
+      "accessibleName": false,
+      "excerpt": " key={item} variant={filter === item ? \"default\" : \"outline\"} size=\"sm\" onClick={() ="
+    },
+    {
+      "module": "Documents",
+      "hasOnClick": true,
+      "disabled": true,
+      "accessibleName": false,
+      "excerpt": " size=\"sm\" variant=\"ghost\" className=\"h-7 px-2 text-xs\" disabled={updateDocument.isPending} onClick={() ="
+    },
+    {
+      "module": "Documents",
+      "hasOnClick": true,
+      "disabled": true,
+      "accessibleName": false,
+      "excerpt": " size=\"sm\" variant=\"outline\" className=\"h-7 px-2 text-xs\" disabled={updateDocumentStatus.isPending || doc.status === \"Payée\"} onClick={() ="
+    },
+    {
+      "module": "Documents",
+      "hasOnClick": true,
+      "disabled": false,
+      "accessibleName": false,
+      "excerpt": " size=\"sm\" variant=\"ghost\" className=\"h-7 px-2 text-xs text-red-600\" onClick={() ="
+    },
+    {
+      "module": "Documents",
+      "hasOnClick": true,
+      "disabled": false,
+      "accessibleName": false,
+      "excerpt": " size=\"sm\" variant=\"outline\" onClick={() ="
+    },
+    {
+      "module": "Documents",
+      "hasOnClick": true,
+      "disabled": false,
+      "accessibleName": false,
+      "excerpt": " size=\"sm\" variant=\"outline\" onClick={() ="
+    },
+    {
+      "module": "Comptabilité",
+      "hasOnClick": false,
+      "disabled": true,
+      "accessibleName": false,
+      "excerpt": " variant=\"outline\" size=\"sm\" disabled title=\"L’export sera disponible après stabilisation du format comptable\""
+    },
+    {
+      "module": "Comptabilité",
+      "hasOnClick": true,
+      "disabled": false,
+      "accessibleName": false,
+      "excerpt": " key={option.value} size=\"sm\" variant={period === option.value ? \"default\" : \"outline\"} onClick={() ="
+    },
+    {
+      "module": "Comptabilité",
+      "hasOnClick": true,
+      "disabled": false,
+      "accessibleName": false,
+      "excerpt": " onClick={() ="
+    },
+    {
+      "module": "Comptabilité",
+      "hasOnClick": true,
+      "disabled": false,
+      "accessibleName": false,
+      "excerpt": " key={item} onClick={() ="
+    },
+    {
+      "module": "Comptabilité",
+      "hasOnClick": true,
+      "disabled": true,
+      "accessibleName": false,
+      "excerpt": " onClick={onAction} disabled={!available} title={available ? undefined : \"Cette action n’est pas encore disponible\"} className={available ? \"w-fit bg-slate-900 text-white\" : \"w-fit"
+    }
+  ],
+  "summary": {
+    "total": 25,
+    "withHandler": 18,
+    "disabled": 8,
+    "withAccessibleName": 3
+  }
+}
