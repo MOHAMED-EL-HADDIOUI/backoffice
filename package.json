@@ -94,7 +94,6 @@
     "axe-core": "^4.13.0",
     "drizzle-kit": "^0.31.4",
     "esbuild": "^0.25.0",
-    "pnpm": "^10.15.1",
     "postcss": "^8.4.47",
     "prettier": "^3.6.2",
     "tailwindcss": "^4.1.14",
@@ -103,7 +102,21 @@
     "typescript": "5.9.3",
     "vite": "^7.1.7",
     "vite-plugin-manus-runtime": "0.0.59",
-    "vitest": "^2.1.4"
+    "vitest": "^3.2.7"
   },
-  "packageManager": "pnpm@10.4.1+sha512.c753b6c3ad7afa13af388fa6d808035a008e30ea9993f58c6663e2bc5ff21679aa834db094987129aa4d488b86df57f7b634981b2f827cdcacc698cc0cfb88af"
+  "packageManager": "pnpm@10.4.1+sha512.c753b6c3ad7afa13af388fa6d808035a008e30ea9993f58c6663e2bc5ff21679aa834db094987129aa4d488b86df57f7b634981b2f827cdcacc698cc0cfb88af",
+  "pnpm": {
+    "overrides": {
+      "qs": "6.15.2",
+      "path-to-regexp": "0.1.13",
+      "body-parser": "1.20.6",
+      "lodash": "4.18.0",
+      "nanoid@5": "5.1.16",
+      "exceljs>uuid": "11.1.1"
+    },
+    "patchedDependencies": {
+      "wouter@3.7.1": "patches/wouter@3.7.1.patch",
+      "exceljs@4.4.0": "patches/exceljs@4.4.0.patch"
+    }
+  }
 }
