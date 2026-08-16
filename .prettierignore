@@ -33,3 +33,6 @@ pnpm-lock.yaml
 # OS files
 .DS_Store
 Thumbs.db
+
+# Manus platform artifacts (tracked but not ours to reformat)
+client/public/__manus__/

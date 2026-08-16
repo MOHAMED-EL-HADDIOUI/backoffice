@@ -35,6 +35,11 @@ import {
   type ClientExportColumn,
 } from "../../../shared/clientExport";
 import {
+  buildTransactionCsv,
+  buildTransactionExportRows,
+  type TransactionExportColumn,
+} from "../../../shared/transactionsCsv";
+import {
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
@@ -181,6 +186,7 @@ function Dashboard() {
   >("30d");
   const [dashboardFrom, setDashboardFrom] = useState("");
   const [dashboardTo, setDashboardTo] = useState("");
+  const [quickActionOpen, setQuickActionOpen] = useState(false);
   const dashboardInput = useMemo(() => {
     if (dashboardPeriod === "all") return {};
     if (dashboardPeriod === "custom") {
@@ -293,12 +299,16 @@ function Dashboard() {
           <Button
             variant="outline"
             size="sm"
-            disabled
-            title={t("actionUnavailable")}
+            onClick={() => setQuickActionOpen(true)}
           >
             <Plus className="ms-2 size-4" />
             {t("newAction")}
           </Button>
+          <ClientCreateDialog
+            hideTrigger
+            open={quickActionOpen}
+            onOpenChange={setQuickActionOpen}
+          />
           <ClientExportActions />
         </div>
       </div>
@@ -719,6 +729,7 @@ function Dashboard() {
 function ClientCreateDialog(props: {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 }) {
   const { t } = useLanguage();
   const utils = trpc.useUtils();
@@ -749,13 +760,15 @@ function ClientCreateDialog(props: {
   });
   return (
     <div>
-      <Button
-        onClick={() => setOpen(true)}
-        className="w-fit bg-slate-900 text-white"
-      >
-        <Plus className="ms-2 size-4" />
-        {t("newClientDialogTitle")}
-      </Button>
+      {!props.hideTrigger && (
+        <Button
+          onClick={() => setOpen(true)}
+          className="w-fit bg-slate-900 text-white"
+        >
+          <Plus className="ms-2 size-4" />
+          {t("newClientDialogTitle")}
+        </Button>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
@@ -2904,6 +2917,33 @@ function AccountingPage() {
       amount: `${Number(tx.amount).toLocaleString(localeTag)} €`,
       positive: Number(tx.amount) >= 0,
     })) ?? [];
+  const transactionExportColumns: TransactionExportColumn[] = [
+    { key: "date", label: t("transactionsCsvDate") },
+    { key: "description", label: t("transactionsCsvDescription") },
+    { key: "category", label: t("transactionsCsvCategory") },
+    { key: "amount", label: t("transactionsCsvAmount") },
+    { key: "source", label: t("transactionsCsvSource") },
+  ];
+  const exportTransactionsCsv = () => {
+    const rows = buildTransactionExportRows(txQuery.data ?? []);
+    if (rows.length === 0) {
+      toast.error(t("exportNoRows"));
+      return;
+    }
+    try {
+      const csv = buildTransactionCsv(rows, transactionExportColumns);
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      toast.success(t("exportSuccess"));
+    } catch {
+      toast.error(t("exportError"));
+    }
+  };
   const handleCsvFile = (file: File) => {
     if (!file.name.toLowerCase().endsWith(".csv")) {
       toast.error(t("csvNotCsv"));
@@ -3172,12 +3212,7 @@ function AccountingPage() {
                 {t("autoCategorization")}
               </p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled
-              title={t("exportComingSoon")}
-            >
+            <Button variant="outline" size="sm" onClick={exportTransactionsCsv}>
               <Download className="ms-1 size-4" />
               {t("exportLabel")}
             </Button>

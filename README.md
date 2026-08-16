@@ -45,7 +45,7 @@
 
 |           🧩            |                  ✅                  |           🌍           |                🤖                |
 | :---------------------: | :----------------------------------: | :--------------------: | :------------------------------: |
-|      **8 modules**      |         **65 Vitest tests**          |    **3 languages**     |        **1 AI assistant**        |
+|      **8 modules**      |         **68 Vitest tests**          |    **3 languages**     |        **1 AI assistant**        |
 | integrated in one shell | all green, from contracts to parsers | fr · en · ar, with RTL | grounded in your real KPIs & P&L |
 
 </div>
@@ -70,16 +70,16 @@ Because freelancers spend too much time juggling a spreadsheet for accounting, a
 
 ## ✨ Features
 
-|                           |                                                                                  |
-| ------------------------- | -------------------------------------------------------------------------------- |
-| 📈 **Dashboard**          | KPIs and a period P&L summary, ready to be queried by the assistant              |
-| 🗂️ **CRM**                | Clients, interactions and sales tracking, with search and server-side pagination |
-| 📅 **Appointments**       | Booking and an integrated planning view                                          |
-| 🧾 **Quotes & Invoices**  | Document generation with AI analysis (strict JSON schema)                        |
-| 📊 **Accounting**         | Multi-encoding bank CSV import, automatic categorization, anomaly detection      |
-| 🤖 **AI Assistant**       | Ask about your KPIs and P&L in plain language, grounded in real data             |
-| 🌍 **Multilingual & RTL** | French-first interface, with fr / en / ar support                                |
-| 🔔 **Notifications**      | Anomaly alerts, analysis results and weekly digests                              |
+|                           |                                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 📈 **Dashboard**          | KPIs and a period P&L summary, ready to be queried by the assistant                                                |
+| 🗂️ **CRM**                | Clients, interactions and sales tracking, with search and server-side pagination                                   |
+| 📅 **Appointments**       | Booking and an integrated planning view                                                                            |
+| 🧾 **Quotes & Invoices**  | Document generation with AI analysis (strict JSON schema)                                                          |
+| 📊 **Accounting**         | Multi-encoding bank CSV import, automatic categorization, anomaly detection, Excel-safe CSV export of transactions |
+| 🤖 **AI Assistant**       | Ask about your KPIs and P&L in plain language, grounded in real data                                               |
+| 🌍 **Multilingual & RTL** | French-first interface, with fr / en / ar support                                                                  |
+| 🔔 **Notifications**      | Anomaly alerts, analysis results and weekly digests                                                                |
 
 ## 🚀 Quick start
 
@@ -159,7 +159,7 @@ MySQL/TiDB relational schema, migrations in `drizzle/00NN_*.sql`. Business dates
 
 ## 🧪 Testing & quality
 
-The suite includes **65 Vitest tests** covering authentication, business rules, route contracts, the bank parser, exports, i18n and CRM audit. **64 run green in any environment; 1 database-bound integration test (`transactionImport`) requires `DATABASE_URL`** and is skipped otherwise. A GitHub Actions CI workflow (`.github/workflows/ci.yml`) runs `check` + `test` on every push and PR.
+The suite includes **68 Vitest tests** covering authentication, business rules, route contracts, the bank parser, exports, i18n and CRM audit. **67 run green in any environment; 1 database-bound integration test (`transactionImport`) requires `DATABASE_URL`** and is skipped otherwise. A GitHub Actions CI workflow (`.github/workflows/ci.yml`) runs `check` + `test` on every push and PR.
 
 📄 Detailed report: [`docs/production-readiness.md`](docs/production-readiness.md)
 
@@ -177,9 +177,9 @@ The suite includes **65 Vitest tests** covering authentication, business rules, 
 
 In full transparency:
 
-- Client, document and appointment CRUD is wired end-to-end in the UI (create, edit, delete, status transitions) — but **two actions stay explicitly disabled rather than simulated**: the dashboard quick-action button and the accounting transactions export (CSV export is planned)
+- Client, document and appointment CRUD is wired end-to-end in the UI (create, edit, delete, status transitions); the dashboard quick-action opens the client-creation dialog and the accounting module exports a genuine Excel-safe CSV (BOM, CRLF, RFC 4180 quoting, formula-injection neutralization)
 - The AI assistant and document analysis depend on the platform LLM (`BUILT_IN_FORGE_API_URL`) — answers are grounded in real data, but availability is tied to the Forge environment
-- A dedicated **axe-core / screen-reader accessibility review has not been run yet**; static a11y contracts (skip-link, landmarks, focus order, labels) are tested, but automated rule scans remain outstanding
+- A dedicated **axe-core / screen-reader accessibility review has not been executed yet**; static a11y contracts (skip-link, landmarks, focus order, labels) are tested, and an executable axe-core harness now ships in `scripts/a11y-cdp.mjs` (injects axe-core via CDP and reports violations per route) — it awaits any environment with a debuggable Chrome and an authenticated session
 - One database-bound integration test (`transactionImport`) requires a live `DATABASE_URL` and is skipped in environments without one
 
 ---
