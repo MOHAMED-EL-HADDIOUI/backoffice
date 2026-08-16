@@ -1,5 +1,22 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="SMB Back Office" width="320" />
+  <img width="320" height="72" alt="logo" src="https://github.com/user-attachments/assets/e93cde47-71da-4e8d-828f-579d0d2d357c" /><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 72" width="320" height="72" role="img" aria-label="SMB Back Office">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="1" stop-color="#9333ea"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="8" width="56" height="56" rx="14" fill="url(#tile)"/>
+  <rect x="16" y="38" width="7" height="15" rx="2" fill="#ffffff" opacity="0.95"/>
+  <rect x="28" y="29" width="7" height="24" rx="2" fill="#ffffff" opacity="0.85"/>
+  <rect x="40" y="20" width="7" height="33" rx="2" fill="#ffffff" opacity="0.75"/>
+  <path d="M15 27 L30 18 L45 27" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="72" y="36" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#1e293b">SMB Back Office</text>
+  <text x="72" y="56" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11" letter-spacing="0.6" fill="#64748b">CRM · AGENDA · FACTURES · COMPTABILITÉ · IA</text>
+</svg>
+
+
+
 </p>
 
 <p align="center">
