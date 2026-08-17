@@ -102,14 +102,10 @@ function vitePluginManusDebugCollector(): Plugin {
       // This endpoint writes arbitrary JSON to disk, so accept only requests
       // from the machine running the dev server — the dev server listens on
       // all interfaces (host: true), and remote clients must never reach it.
-      const isLoopbackRequest = (
-        req: import("node:http").IncomingMessage
-      ) => {
+      const isLoopbackRequest = (req: import("node:http").IncomingMessage) => {
         const addr = req.socket.remoteAddress;
         return (
-          addr === "::1" ||
-          addr === "127.0.0.1" ||
-          addr === "::ffff:127.0.0.1"
+          addr === "::1" || addr === "127.0.0.1" || addr === "::ffff:127.0.0.1"
         );
       };
 

@@ -9,6 +9,7 @@
 ## 1. Database misconfiguration & exposed secrets
 
 ### Finding S1 — production secrets unverifiable at code level (documented residual)
+
 ```
 SEVERITY: LOW (residual, platform-managed)
 CATEGORY: DB misconfiguration & exposed secrets
@@ -25,6 +26,7 @@ FIX: Already as strong as possible in-repo (credential is env-injected, never
 ```
 
 ### Finding S2 — env-secret assertion bypassed under test environment ✅ FIXED
+
 ```
 SEVERITY: INFO
 CATEGORY: DB misconfiguration & exposed secrets
@@ -48,6 +50,7 @@ FIX: Invert the guard — enforce the throw always, and let only the vitest
 **FIX APPLIED:** `assertEnvSecrets()` no longer consults `NODE_ENV` — it always throws when `JWT_SECRET` or `DATABASE_URL` is missing. Vitest never boots the server (the only call site is `startServer`), so tests are unaffected.
 
 ### CLEAN
+
 - No hardcoded secrets anywhere (server, client, scripts, git history).
 - No `.env*` files on disk or in any commit; `.gitignore` covers `.env`, `.env.*`, `.env.local`.
 - `vitest.setup.ts` uses an explicitly-labeled non-prod placeholder secret.
@@ -56,6 +59,7 @@ FIX: Invert the guard — enforce the throw always, and let only the vitest
 ## 2. Injection (SQL, command, LDAP, XSS, XXE)
 
 ### Finding S3 — LIKE wildcards not escaped in server-side search ✅ FIXED
+
 ```
 SEVERITY: LOW (informational)
 CATEGORY: Injection
@@ -72,6 +76,7 @@ FIX: Escape wildcards before binding:
 **FIX APPLIED:** `escapeLikePattern()` added in `server/db.ts` (escapes `\`, `%`, `_` with an ESCAPE clause); applied in `listClients` and `listDocuments` before binding the LIKE parameter.
 
 ### Finding S4 — stock shadcn ChartContainer unescaped style interpolation (latent) ✅ FIXED
+
 ```
 SEVERITY: LOW (latent — currently unreachable)
 CATEGORY: XSS
@@ -89,6 +94,7 @@ FIX: Escape interpolated values before insertion, or delete the unused
 **FIX APPLIED:** `chartId` is now restricted to identifier-safe characters (`[^a-zA-Z0-9_-]` stripped); every interpolated color must match a conservative color allowlist (`SAFE_CSS_COLOR`) and any `</style` sequence is neutralized before the CSS reaches `dangerouslySetInnerHTML`.
 
 ### CLEAN
+
 - **SQL injection: CLEAN.** 100% of DB access goes through drizzle-orm parameterized queries. The 3 raw `sql` template sites are safe: `server/db.ts:140` (column reference only), `server/db.ts:144-146` (`${ownerId}` is the authenticated numeric id; `${aiCategory}` is a bound param, zod-limited to 40 chars at `server/routers.ts:151`), `server/db.ts:467` (column reference only).
 - **Command injection: CLEAN.** No `child_process`, `execSync`, `spawn`, or shell APIs anywhere.
 - **LDAP injection: CLEAN.** No LDAP integration exists.
@@ -99,6 +105,7 @@ FIX: Escape interpolated values before insertion, or delete the unused
 ## 3. Broken authentication & session management
 
 ### Finding S5 — session revocation store is in-memory and permissive by default ✅ FIXED
+
 ```
 SEVERITY: MEDIUM
 CATEGORY: Broken authentication & session management
@@ -128,6 +135,7 @@ FIX: Persist revocations (DB table or Redis) with TTL = token expiry, and
 **FIX APPLIED:** Revocations are now DB-backed tombstones: `revokedSessions` table (`drizzle/schema.ts`) + migration `drizzle/0012_session_revocations.sql`; `revokeSession(jti, exp)` inserts the tombstone with the token's own expiry and prunes expired rows opportunistically; `isSessionLive(jti)` fails **closed** (no DB row found, DB error, or DB unavailable → session rejected). `authenticateRequest` awaits it on every request, so logout invalidates the JWT durably across restarts and instances.
 
 ### Finding S6 — JWT `iat` claim not enforced ✅ FIXED
+
 ```
 SEVERITY: LOW
 CATEGORY: Broken authentication & session management
@@ -146,6 +154,7 @@ FIX: Require the claim at verification and in policy:
 **FIX APPLIED:** `jwtVerify` in `server/_core/sdk.ts` now passes `requiredClaims: ["exp", "iat"]`, so tokens missing either claim are rejected at verification.
 
 ### Finding S7 — session token also accepted via Authorization header (kept by design) ✅ ACCEPTED
+
 ```
 SEVERITY: LOW (kept by design)
 CATEGORY: Broken authentication & session management
@@ -163,6 +172,7 @@ FIX: This is a documented Manus platform contract (server-side calls) — KEEP.
 **DECISION: KEPT BY DESIGN.** Accepting the session JWT via `Authorization: Bearer` is a Manus platform contract (server-side calls + heartbeat `x-manus-user-session` header) — removing it would break platform integration. Mitigations stand: the token is never persisted client-side (httpOnly cookie only), and the Bearer path is covered by the same verification chain, including the fail-closed revocation check from S5.
 
 ### Finding S8 — Secure flag conditional on request scheme ✅ FIXED
+
 ```
 SEVERITY: LOW
 CATEGORY: Broken authentication & session management
@@ -180,6 +190,7 @@ FIX: Always set Secure in production, or terminate TLS at the edge for every
 **FIX APPLIED:** `sessionCookieOptions` computes `secure: isProd || isSecureRequest(req)` — in production the flag is always set regardless of what the edge reports; `isSecureRequest` now uses Express's `req.secure` with `trust proxy` configured (see S13).
 
 ### Finding S9 — empty-name OAuth profiles can never log in ✅ FIXED
+
 ```
 SEVERITY: INFO (availability)
 CATEGORY: Broken authentication & session management
@@ -194,6 +205,7 @@ FIX: Fall back to the email or sub claim instead of rejecting:
 **FIX APPLIED:** The OAuth callback in `server/_core/oauth.ts` now falls back `name → email → openId` before signing the session, so profiles without a display name can log in.
 
 ### CLEAN
+
 - HS256 pinned at sign (`sdk.ts:200`) AND verify (`sdk.ts:228`) — no `alg` confusion possible; `exp` enforced; `JWT_SECRET` required at startup.
 - OAuth state is a one-time nonce in a `__Host-oauth_state` cookie, validated before use and cleared only after validation (`oauth.ts:24-42, 58-67`) — CSRF on the OAuth login is blocked.
 - Callback redirect is hardcoded to `/` — no open redirect.
@@ -204,6 +216,7 @@ FIX: Fall back to the email or sub claim instead of rejecting:
 ## 4. SSRF
 
 ### Finding S10 — unauthenticated storage proxy with user-controlled key and backend-supplied redirect ✅ FIXED (hardened; route public by design)
+
 ```
 SEVERITY: LOW
 CATEGORY: SSRF / open redirect
@@ -230,6 +243,7 @@ FIX: Put the proxy behind the same authentication as /api/trpc and scope the
 **Why the route remains public:** storage keys are not owner-scoped (`generated/<epoch-ms>.png`, no user namespace exists to check against), and brand assets served through this route must load **pre-login** (login page logo/background). Authentication + owner scoping as proposed is therefore not applicable without a storage-key redesign. Residual risk: unauthenticated read of an object with a guessed `generated/…` key (low guessability) and backend-supplied redirect targets (mitigated by the key-shape gate limiting which paths are presigned).
 
 ### Finding S11 — dormant full SSRF sink in the voice helper (loaded gun) ✅ FIXED
+
 ```
 SEVERITY: LOW (unreachable today)
 CATEGORY: SSRF
@@ -250,12 +264,14 @@ FIX: Guard before it can be wired:
 **FIX APPLIED:** `transcribeAudio` now validates `audioUrl` before fetching: `https:` scheme required, and `isPrivateHost()` rejects loopback, link-local (169.254/16), RFC1918 ranges, and IPv6 ULA/local — the helper is safe to wire. Residual: DNS rebinding (hostname resolves public at check time, private at fetch) is documented; the sink is unreachable today.
 
 ### CLEAN
+
 - No tRPC procedure fetches a user-supplied URL; client/appointment/document schemas contain no URL fields.
 - All other outbound calls use env-derived fixed hosts (`BUILT_IN_FORGE_API_URL`, `OAUTH_SERVER_URL`); `redirectUri` from OAuth state goes into the POST body only, never the request URL (`sdk.ts:89`).
 
 ## 5. Missing security headers & CSRF
 
 ### Finding S12 — no security headers emitted ✅ FIXED
+
 ```
 SEVERITY: MEDIUM
 CATEGORY: Missing security headers
@@ -293,6 +309,7 @@ FIX: Add helmet + a strict CSP before all routes in startServer:
 **FIX APPLIED:** `helmet()` is mounted in `startServer` before every route, with a strict CSP (script-src 'self'; style-src 'self' + 'unsafe-inline'; img-src self/data/blob; connect-src 'self'; font-src self + fonts.gstatic.com; frame-ancestors 'none'), plus HSTS, `no-referrer`, and COOP.
 
 ### Finding S13 — X-Forwarded-Proto trusted without `trust proxy` ✅ FIXED
+
 ```
 SEVERITY: MEDIUM
 CATEGORY: Missing security headers / transport
@@ -312,6 +329,7 @@ FIX: Configure the proxy trust boundary explicitly and let Express parse the
 **FIX APPLIED:** `app.set("trust proxy", 1)` is configured in `startServer`, and `isSecureRequest` now reads Express's `req.secure` (resolved from the single trusted proxy hop) instead of the raw `X-Forwarded-Proto` header.
 
 ### Finding S14 — CSRF defense rests solely on SameSite=Lax ✅ FIXED
+
 ```
 SEVERITY: LOW
 CATEGORY: CSRF
@@ -339,6 +357,7 @@ FIX: Add an Origin allowlist check for all mutating requests (cheap, no UX
 **FIX APPLIED:** `startServer` now rejects mutating requests (POST/PUT/PATCH/DELETE) whose `Origin`/`Referer` does not resolve to an allowlisted origin (app host + platform preview hosts); requests without an origin header (non-browser clients) pass through to the auth layer.
 
 ### Finding S15 — rate limiting gaps on unbounded and unthrottled endpoints ✅ FIXED
+
 ```
 SEVERITY: MEDIUM
 CATEGORY: Missing security headers & CSRF (abuse control)
@@ -362,6 +381,7 @@ FIX: Add a global IP-based limiter in front of everything:
 **FIX APPLIED:** A global IP-based limiter (600 requests / 15 min per IP) now sits in front of every route, including unauthenticated ones (oauth callback, storage proxy, cron). JSON body limits lowered from 10mb to 2mb; the map is pruned opportunistically and stays bounded.
 
 ### Finding S16 — dev-only unauthenticated log writer ✅ FIXED
+
 ```
 SEVERITY: INFO (dev mode only)
 CATEGORY: Missing security headers / local exposure
@@ -378,6 +398,7 @@ FIX: Guard with NODE_ENV !== "production" (already dev-only by nature) and a
 ## 6. Hallucinated & malicious packages
 
 ### Finding S17 — security overrides were silently not applied (fixed)
+
 ```
 SEVERITY: HIGH (fixed) ✅ FIXED in this audit
 CATEGORY: Hallucinated/malicious packages & vulnerable dependencies
@@ -396,6 +417,7 @@ FIX APPLIED: Moved both keys into the `pnpm` field of package.json (read in
 ```
 
 ### Finding S18 — vitest <3.2.6 critical + vite high advisories (fixed)
+
 ```
 SEVERITY: CRITICAL + HIGH (fixed) ✅ FIXED in this audit
 CATEGORY: Hallucinated/malicious packages & vulnerable dependencies
@@ -412,6 +434,7 @@ FIX APPLIED: vitest ^2.1.4 → ^3.2.7 (vite 7.3.6 alongside). pnpm check clean;
 ```
 
 ### Finding S19 — residual dev-only esbuild advisory via drizzle-kit (documented residual — mitigated)
+
 ```
 SEVERITY: LOW (dev-only, documented residual)
 CATEGORY: Hallucinated/malicious packages & vulnerable dependencies
@@ -432,6 +455,7 @@ FIX: Track drizzle-kit upstream for a @esbuild-kit bump; optionally add
 **MITIGATION APPLIED:** The CI audit gate (S23) runs `pnpm audit --prod`, which excludes this dev-only path — the production tree is verifiably clean and CI stays green without an ignore entry. Tracked upstream via Dependabot.
 
 ### CLEAN
+
 - No hallucinated packages: every dependency in the tree resolves to real, known registry packages; no typosquats in the lockfile.
 - Lockfile present and integrity-verified; `pnpm install --frozen-lockfile` enforced in CI and Docker.
 - `pnpm-workspace.yaml` overrides pin qs, path-to-regexp, body-parser, lodash, nanoid — all now actually applied (S17).
@@ -439,6 +463,7 @@ FIX: Track drizzle-kit upstream for a @esbuild-kit bump; optionally add
 ## 7. Arbitrary code execution
 
 ### CLEAN
+
 - No `eval`, `new Function`, `vm.run*`, `child_process`, `worker_threads` exec, or unsafe deserialization anywhere in server/shared/client.
 - Dynamic imports use static specifiers only (`client/src/pages/Home.tsx:988` exceljs, `:1033` jspdf) — no user-controlled module paths.
 - superjson transformer (tRPC) is a safe JSON superset — no prototype-pollution or class-instantiation vectors.
@@ -447,6 +472,7 @@ FIX: Track drizzle-kit upstream for a @esbuild-kit bump; optionally add
 ## 8. AI safety guards & unsafe AI integration
 
 ### Finding S20 — client can forge prior "assistant" turns in chat history ✅ FIXED
+
 ```
 SEVERITY: LOW (self-tenant only)
 CATEGORY: AI safety guards
@@ -465,6 +491,7 @@ FIX: Cap and sanitize history server-side (e.g. keep only the last 10
 **FIX APPLIED:** `sanitizeAssistantHistory()` in `server/routers.ts` now caps submitted history to the last 10 turns, truncates each message to 4000 chars, and restricts roles to user/assistant before it reaches the model; the system prompt explicitly states that prior turns are untrusted user-provided text (`UNTRUSTED_HISTORY_NOTE`).
 
 ### Finding S21 — upstream LLM error text persisted into user notifications ✅ FIXED
+
 ```
 SEVERITY: LOW (information disclosure)
 CATEGORY: AI safety guards
@@ -483,6 +510,7 @@ FIX: Store a stable failure code + generic message; log the raw error
 **FIX APPLIED:** `documents.analyze` failure now persists a stable payload `{ status: "failed", reason: "llm_error" }` into the notification — no upstream error text reaches the user feed.
 
 ### CLEAN
+
 - Prompt-injection surface is self-owned data only: analyze/weeklySummary/askBusinessData feed only the owner's own documents/metrics/P&L (`routers.ts:434-453, 604-623, 721-741`) — no cross-tenant content reaches a prompt.
 - Structured output: `documents.analyze` uses `response_format: json_schema` with `strict: true` + `additionalProperties: false` (`:455-499`) AND re-validates with zod `documentAnalysisSchema` before persistence.
 - No execution or HTML rendering of AI output: no eval/Function on AI text; the client renders all LLM output as escaped React text; the only `dangerouslySetInnerHTML` builds CSS from static theme config.
@@ -493,6 +521,7 @@ FIX: Store a stable failure code + generic message; log the raw error
 ## 9. Broken access control & permissions (IDOR)
 
 ### Finding S22 — cross-tenant clientId accepted on document/appointment create & update ✅ FIXED
+
 ```
 SEVERITY: LOW (integrity only — no confidentiality impact)
 CATEGORY: Broken access control / IDOR
@@ -519,6 +548,7 @@ FIX: Verify the client belongs to the owner before inserting/updating the
 **FIX APPLIED:** `assertOwnedClient()` added in `server/db.ts` and called from `documents.create`, `documents.update`, `appointments.create`, and `appointments.update` — a supplied `clientId` that does not belong to the authenticated owner now 404s before any link is written.
 
 ### CLEAN — all 17 id-taking procedures enforce ownership
+
 - Every mutation pre-checks ownership with `eq(id) AND eq(ownerId)` then applies an ownerId-scoped update/delete (`db.ts:287-310, 364-401, 505-530, 640-682, 701-714, 747-796, 942-1015`).
 - `clients.addInteraction` verifies the client belongs to the owner BEFORE insert (`db.ts:960-965`); interaction update/delete verify the row's own ownerId.
 - Document status transitions validated server-side via `canTransitionDocumentStatus` (draft→sent→paid/overdue→paid, paid terminal) (`db.ts:730-745`).
@@ -531,6 +561,7 @@ FIX: Verify the client belongs to the owner before inserting/updating the
 ## 10. Exposed production environment
 
 ### Finding S23 — CI has no dependency-audit gate ✅ FIXED
+
 ```
 SEVERITY: LOW (process)
 CATEGORY: Exposed production environment / supply chain
@@ -548,6 +579,7 @@ FIX: Add a gate step:
 **FIX APPLIED:** `.github/workflows/ci.yml` now runs `pnpm audit --prod --audit-level=moderate` as a required gate step; `.github/dependabot.yml` added for weekly npm dependency updates.
 
 ### Finding S24 — cron auth failure surfaces as 500 ✅ FIXED
+
 ```
 SEVERITY: INFO
 CATEGORY: Exposed production environment
@@ -561,8 +593,9 @@ FIX: Wrap authenticateRequest in try/catch → res.sendStatus(401).
 **FIX APPLIED:** The weekly-digest cron route now wraps `sdk.authenticateRequest` in try/catch and returns 401 on any auth failure instead of letting it surface as 500.
 
 ### CLEAN
+
 - Production Docker image installs `--prod` only, sets `NODE_ENV=production`, copies only `dist` + `drizzle` (no source, no dev deps, no agent files, no env files).
-- `.dockerignore` is privacy-clean (excludes .env*, .claude, claude.md, CLAUDE.md, agent.md, .project-config.json, .webdev, docs, scripts, coverage).
+- `.dockerignore` is privacy-clean (excludes .env\*, .claude, claude.md, CLAUDE.md, agent.md, .project-config.json, .webdev, docs, scripts, coverage).
 - No debug/admin surfaces ship: the manus log writer is dev-only; no source maps in the production server bundle; no `/metrics`, `/debug`, or phpmyadmin-style endpoints.
 - No verbose stack traces in production responses (tRPC error formatting is default-safe).
 
@@ -571,19 +604,22 @@ FIX: Wrap authenticateRequest in try/catch → res.sendStatus(401).
 ## Prioritized remediation roadmap
 
 ### ✅ Already fixed in this audit session
-| # | Severity | What | Evidence |
-|---|----------|------|----------|
-| S18 | CRITICAL+HIGH | vitest 2→3.2.7 (clears GHSA-5xrq-8626-4rwp, GHSA-fx2h-pf6j-xcff, 3 moderates) | pnpm audit recount |
-| S17 | HIGH | Security overrides + patches moved to `package.json#pnpm` — now actually applied | lockfile overrides section + 4 patch hashes; uuid 11.1.1; `pnpm audit --prod` clean |
-| — | hygiene | Junk devDeps `add`, `pnpm` removed | package.json |
+
+| #   | Severity      | What                                                                             | Evidence                                                                            |
+| --- | ------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| S18 | CRITICAL+HIGH | vitest 2→3.2.7 (clears GHSA-5xrq-8626-4rwp, GHSA-fx2h-pf6j-xcff, 3 moderates)    | pnpm audit recount                                                                  |
+| S17 | HIGH          | Security overrides + patches moved to `package.json#pnpm` — now actually applied | lockfile overrides section + 4 patch hashes; uuid 11.1.1; `pnpm audit --prod` clean |
+| —   | hygiene       | Junk devDeps `add`, `pnpm` removed                                               | package.json                                                                        |
 
 ### ✅ Medium — completed
+
 1. **S12** helmet + strict CSP — mounted before all routes. ✅
 2. **S13** `app.set("trust proxy", 1)` + `req.secure`. ✅
 3. **S15** Global IP rate limiter (600/15min) + JSON body limit 2mb. ✅
 4. **S5** DB-persisted session revocation, fail closed. ✅
 
 ### ✅ Low — completed
+
 5. **S10** Storage proxy key-shape validation (route public by design — see finding). ✅
 6. **S22** Owner-check `clientId` on document/appointment create+update. ✅
 7. **S14** Origin allowlist middleware for mutating methods. ✅
@@ -596,6 +632,7 @@ FIX: Wrap authenticateRequest in try/catch → res.sendStatus(401).
 14. **S2/S9/S16/S24** Info-level hardening (env guard always enforced, name fallback, loopback-only dev log writer, 401 on cron). ✅
 
 ### Documented residuals
+
 - **S19** dev-only esbuild@0.18.20 via drizzle-kit (blocked upstream; CI gate uses `--prod` so the production tree is verifiably clean).
 - **S1** DB TLS/ACL — platform-managed; confirm with the provider (in-repo posture is already maximal: env-injected credential, never committed, never logged).
 - **S10 (partial)** storage keys are not owner-scoped and brand assets load pre-login, so the route intentionally remains public; the key-shape validation is defense-in-depth.
@@ -613,4 +650,4 @@ FIX: Wrap authenticateRequest in try/catch → res.sendStatus(401).
 
 ---
 
-*Audit performed 2026-08-16; findings located against commit 7b02192. All remediations were implemented and verified the same day: `pnpm check` clean, `pnpm test` 67 passed | 1 DATABASE_URL-gated skip, `pnpm audit --prod --audit-level=moderate` → no known vulnerabilities.*
+_Audit performed 2026-08-16; findings located against commit 7b02192. All remediations were implemented and verified the same day: `pnpm check` clean, `pnpm test` 67 passed | 1 DATABASE_URL-gated skip, `pnpm audit --prod --audit-level=moderate` → no known vulnerabilities._

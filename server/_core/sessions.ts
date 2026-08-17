@@ -20,9 +20,7 @@ export async function rememberSession(sessionId: string): Promise<void> {
   try {
     const db = await getDb();
     if (!db) return;
-    await db
-      .delete(revokedSessions)
-      .where(eq(revokedSessions.jti, sessionId));
+    await db.delete(revokedSessions).where(eq(revokedSessions.jti, sessionId));
   } catch (error) {
     console.warn("[sessions] rememberSession failed", error);
   }

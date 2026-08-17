@@ -34,8 +34,8 @@
 ![Vitest](https://img.shields.io/badge/Vitest-6E9F43?logo=vitest&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=white)
 
-|  🧩 8 modules  |  ✅ 68 Vitest tests  |  🌍 fr · en · ar + RTL  |  🤖 1 AI assistant  |
-| :-------------: | :------------------: | :---------------------: | :-----------------: |
+|        🧩 8 modules         |       ✅ 68 Vitest tests        |    🌍 fr · en · ar + RTL     |         🤖 1 AI assistant         |
+| :-------------------------: | :-----------------------------: | :--------------------------: | :-------------------------------: |
 | one shell, zero tab-hopping | all green, contracts to parsers | your business, your language | grounded in **your** real numbers |
 
 </div>
@@ -91,16 +91,16 @@ Five tools, zero connections, and the "business intelligence" is a gut feeling.
 
 <div align="center">
 
-|  |  |
-| :--- | :--- |
-| 📈 **Dashboard** | KPIs and a period P&L summary — the exact numbers the assistant quotes back at you |
-| 🗂️ **CRM** | Clients, interactions and sales tracking, with search and server-side pagination |
-| 📅 **Appointments** | Booking with an integrated planning view |
-| 🧾 **Quotes & Invoices** | Document generation with AI analysis (strict JSON schema, no free-form guessing) |
-| 📊 **Accounting** | Multi-encoding bank CSV import, automatic categorization, anomaly detection, Excel-safe CSV export |
-| 🤖 **AI Assistant** | Ask about your KPIs and P&L in plain language, grounded in real data |
-| 🌍 **Multilingual** | French-first interface, with fr / en / ar — including full RTL |
-| 🔔 **Notifications** | Anomaly alerts, analysis results and weekly digests |
+|                          |                                                                                                    |
+| :----------------------- | :------------------------------------------------------------------------------------------------- |
+| 📈 **Dashboard**         | KPIs and a period P&L summary — the exact numbers the assistant quotes back at you                 |
+| 🗂️ **CRM**               | Clients, interactions and sales tracking, with search and server-side pagination                   |
+| 📅 **Appointments**      | Booking with an integrated planning view                                                           |
+| 🧾 **Quotes & Invoices** | Document generation with AI analysis (strict JSON schema, no free-form guessing)                   |
+| 📊 **Accounting**        | Multi-encoding bank CSV import, automatic categorization, anomaly detection, Excel-safe CSV export |
+| 🤖 **AI Assistant**      | Ask about your KPIs and P&L in plain language, grounded in real data                               |
+| 🌍 **Multilingual**      | French-first interface, with fr / en / ar — including full RTL                                     |
+| 🔔 **Notifications**     | Anomaly alerts, analysis results and weekly digests                                                |
 
 </div>
 
@@ -174,17 +174,17 @@ Environment variables (`DATABASE_URL`, `JWT_SECRET`, OAuth, etc.) are injected b
 
 ### Toolbox
 
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | Dev server with Vite |
-| `pnpm test` | Full Vitest test suite |
-| `pnpm exec vitest run <file>` | Run a single test file |
-| `pnpm exec vitest run -t "<name>"` | Run tests matching a name |
-| `pnpm check` | TypeScript type check (`tsc --noEmit`) |
-| `pnpm format` | Format code with Prettier |
-| `pnpm build` | Production build: `vite build` + esbuild server bundle |
-| `pnpm start` | Run the production build (`node dist/index.js`) |
-| `pnpm db:push` | `drizzle-kit generate && drizzle-kit migrate` |
+| Command                            | What it does                                           |
+| ---------------------------------- | ------------------------------------------------------ |
+| `pnpm dev`                         | Dev server with Vite                                   |
+| `pnpm test`                        | Full Vitest test suite                                 |
+| `pnpm exec vitest run <file>`      | Run a single test file                                 |
+| `pnpm exec vitest run -t "<name>"` | Run tests matching a name                              |
+| `pnpm check`                       | TypeScript type check (`tsc --noEmit`)                 |
+| `pnpm format`                      | Format code with Prettier                              |
+| `pnpm build`                       | Production build: `vite build` + esbuild server bundle |
+| `pnpm start`                       | Run the production build (`node dist/index.js`)        |
+| `pnpm db:push`                     | `drizzle-kit generate && drizzle-kit migrate`          |
 
 <details>
 <summary>💡 <strong>Practical notes</strong> (Windows, lint, drizzle-kit)</summary>
@@ -220,12 +220,12 @@ In full transparency:
 
 <div align="center">
 
-|  |  |
-| --- | --- |
-| 🌐 **Portfolio** | [mohamedelhaddioui.netlify.app](https://mohamedelhaddioui.netlify.app/) |
-| 💼 **LinkedIn** | [Mohamed El Haddioui](https://www.linkedin.com/in/mohamed-el-haddioui-ba8ba8170/) |
-| 🐙 **GitHub** | [MOHAMED-EL-HADDIOUI/backoffice](https://github.com/MOHAMED-EL-HADDIOUI/backoffice.git) |
-| ✉️ **Email** | [mohamedelhaddiouioffcile@gmail.com](mailto:mohamedelhaddiouioffcile@gmail.com) |
+|                  |                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| 🌐 **Portfolio** | [mohamedelhaddioui.netlify.app](https://mohamedelhaddioui.netlify.app/)                 |
+| 💼 **LinkedIn**  | [Mohamed El Haddioui](https://www.linkedin.com/in/mohamed-el-haddioui-ba8ba8170/)       |
+| 🐙 **GitHub**    | [MOHAMED-EL-HADDIOUI/backoffice](https://github.com/MOHAMED-EL-HADDIOUI/backoffice.git) |
+| ✉️ **Email**     | [mohamedelhaddiouioffcile@gmail.com](mailto:mohamedelhaddiouioffcile@gmail.com)         |
 
 Crafted with ❤️ by **Mohamed El Haddioui** — [⬆️ back to top](#readme)
 

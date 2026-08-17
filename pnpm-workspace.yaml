@@ -1,5 +1,17 @@
 packages:
   - "."
+# Supply-chain hardening (pnpm >= 10.16):
+# - minimumReleaseAge: refuse versions published less than 7 days ago
+#   (10080 minutes) so poisoned releases get caught before they land here.
+# - blockExoticSubdeps / trustPolicy: guard the install against
+#   off-registry sources and security-setting downgrades.
+minimumReleaseAge: 10080
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
+# No dependency needs to run install scripts; blocking them removes a
+# whole class of postinstall attacks. (pnpm 10 blocks them by default and
+# only warns — this makes the intent explicit.)
+onlyBuiltDependencies: []
 overrides:
   qs: "6.15.2"
   path-to-regexp: "0.1.13"

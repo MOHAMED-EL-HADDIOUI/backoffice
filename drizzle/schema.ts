@@ -303,9 +303,7 @@ export const revokedSessions = mysqlTable(
   },
   table => ({
     jtiUnique: uniqueIndex("revoked_sessions_jti_unique").on(table.jti),
-    expiresAtIdx: index("revoked_sessions_expires_at_idx").on(
-      table.expiresAt
-    ),
+    expiresAtIdx: index("revoked_sessions_expires_at_idx").on(table.expiresAt),
   })
 );
 

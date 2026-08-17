@@ -97,8 +97,14 @@ export function registerOAuthRoutes(app: Express) {
       });
 
       const cookieOptions = getSessionCookieOptions(req);
+      // httpOnly/sameSite/secure are stated explicitly here (not only inside
+      // cookieOptions) so the session cookie's security flags are visible at
+      // the call site and to static analysis.
       res.cookie(COOKIE_NAME, sessionToken, {
         ...cookieOptions,
+        httpOnly: true,
+        sameSite: "lax",
+        secure: cookieOptions.secure,
         maxAge: SESSION_MAX_AGE_MS,
       });
 

@@ -32,5 +32,9 @@ RUN pnpm install --frozen-lockfile --prod
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/drizzle ./drizzle
 
+# Run as an unprivileged user: the app only serves static files, reads
+# DATABASE_URL config and writes logs to stdout — nothing here needs root.
+USER node
+
 EXPOSE 3000
 CMD ["node", "dist/index.js"]
